@@ -1,0 +1,36 @@
+# The panel. HSTS is set by Cloudflare.
+#
+# The hostname is MODULO_PANEL_HOST, passed to the traefik service in compose.yml:
+# the file provider renders this file as a Go template (https://doc.traefik.io/traefik/providers/file/#go-templating).
+#
+# The router answers ONLY connections that come from cloudflared's network
+# (modulo_edge, 172.28.0.0/16). Traefik's `web` entrypoint listens on
+# every network Traefik joins, including every proj_* network and modulo_connect,
+# so without this an app or a Mode 2 connector could send the panel `Host`
+# with a forged CF-Connecting-IP and the panel would key its rate limits on it.
+# ClientIP here matches the TCP peer (Traefik's RemoteAddrStrategy, not
+# X-Forwarded-For). Anyone else gets Traefik's 404 for this host.
+#
+# modulo_edge is an EXTERNAL network shared with the cloudflared stack. If it is
+# ever recreated its subnet may change: update this CIDR and traefik.yml's
+# trustedIPs together, or the panel answers 404 to everyone.
+http:
+  routers:
+    panel:
+      rule: Host(`{{ env "MODULO_PANEL_HOST" }}`) && ClientIP(`172.28.0.0/16`)
+      entryPoints: [web]
+      middlewares: [security-headers]
+      service: panel
+
+  middlewares:
+    security-headers:
+      headers:
+        frameDeny: true
+        contentTypeNosniff: true
+        referrerPolicy: strict-origin-when-cross-origin
+
+  services:
+    panel:
+      loadBalancer:
+        servers:
+          - url: http://panel:3000

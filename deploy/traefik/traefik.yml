@@ -1,0 +1,38 @@
+# Traefik static config. Routes live in dynamic/*.yml only: no Docker
+# provider, no dashboard, no API.
+entryPoints:
+  web:
+    address: ":80"
+    # Keep X-Forwarded-* only from cloudflared (modulo_edge, 172.28.0.0/16). From any
+    # other peer Traefik replaces them, so a container cannot forge them. Keep this
+    # CIDR in step with ClientIP(...) in dynamic/panel.yml.
+    forwardedHeaders:
+      trustedIPs:
+        - 172.28.0.0/16
+    transport:
+      respondingTimeouts:
+        # Traefik's default readTimeout is 60s, which cuts off a crate upload part
+        # (up to 64 MiB) on a slow link. 600s lets a part finish at about 0.9 Mbit/s.
+        # Not 0s: a client that stalls would hold a connection open
+        # forever. Cloudflare sits in front and buffers request bodies, so the risk of
+        # a slow client reaching Traefik directly is low, but a cap is still cheap.
+        # writeTimeout stays at the default 0s (large downloads); idleTimeout stays 180s.
+        readTimeout: 600s
+  ping:
+    address: ":8082" # container-internal, used by the healthcheck only
+
+ping:
+  entryPoint: ping
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+# The log records the request path with its query string. The s3 router (routes/s3.yml)
+# opts out with observability.accessLogs: false, because presigned URLs carry
+# X-Amz-Signature in the query (tokens are never logged). Nothing in the stack reads this log.
+accessLog: {}
+
+log:
+  level: INFO

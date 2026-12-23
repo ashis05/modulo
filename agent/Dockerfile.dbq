@@ -1,0 +1,19 @@
+# modulo-dbq image. Build from the repo root (the go.work workspace needs contracts/):
+#   docker build -f agent/Dockerfile.dbq --build-arg VERSION=$(git rev-parse HEAD) .
+FROM golang:1.27.4-alpine AS build
+ARG VERSION=dev
+WORKDIR /src
+COPY go.work ./
+COPY contracts/go.mod contracts/
+COPY agent/go.mod agent/go.sum agent/
+RUN cd agent && go mod download
+COPY contracts contracts
+COPY agent agent
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
+    -o /out/modulo-dbq ./agent/cmd/modulo-dbq
+
+# Distroless static, non-root (uid 65532): no shell, no package manager.
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=build /out/modulo-dbq /usr/local/bin/modulo-dbq
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/modulo-dbq"]

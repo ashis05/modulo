@@ -1,0 +1,21 @@
+# Throwaway Garage for local tests. Dev only: the secrets are inline,
+# the ports are published on 127.0.0.1 by dev/compose.yml, data lives on tmpfs.
+# Same shape as deploy/garage/garage.toml.
+
+metadata_dir = "/meta"
+data_dir = "/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "0000000000000000000000000000000000000000000000000000000000000000" # dev only
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "modulo-dev-garage-admin-token" # dev only
+metrics_token = "modulo-dev-garage-metrics-token" # dev only, not the admin token

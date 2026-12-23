@@ -1,0 +1,230 @@
+/* Sign in, not invited, session expired. Classes are prefixed si- because components.css already owns .lg-step and .lg-lines.
+   Uses the --fg-*, --bg-* and --line-* tokens; popovers use --r-dialog (14px). */
+
+.si {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.si-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: var(--fg-1);
+}
+.si-mark {
+  width: 104px;
+  height: 104px;
+  color: var(--fg-1);
+  overflow: visible;
+  flex: none;
+}
+.si-word {
+  width: 172px;
+  height: 40px;
+  color: var(--fg-1);
+  flex: none;
+}
+.si-tag {
+  margin: 14px 0 30px;
+  color: var(--fg-2);
+  font-size: 15px;
+}
+.si-card {
+  width: min(388px, calc(100vw - 40px));
+  box-sizing: border-box;
+  border-radius: var(--r-dialog);
+  padding: 28px;
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+.si-card h1 {
+  font: 500 19px / 1.25 var(--font-ui);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.si-p {
+  margin: 0 0 6px;
+  color: var(--fg-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.si-p .mono {
+  color: var(--fg-1);
+}
+.si-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+.si-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg-3);
+  flex: none;
+  display: inline-block;
+}
+.si-dot.warn {
+  background: var(--warn);
+}
+.si-dot.bad {
+  background: var(--bad);
+}
+
+/* The sign-in button is the primary: ink fill on the dark canvas. */
+.si-btn {
+  justify-content: center;
+  height: 42px;
+  width: 100%;
+  font-size: 14px;
+  padding: 0 16px;
+  gap: 8px;
+  background: var(--fg-1);
+  color: var(--fg-inv);
+  border-color: var(--fg-1);
+}
+.si-btn:hover {
+  background: var(--fg-1);
+  border-color: var(--fg-1);
+  opacity: 0.86;
+}
+.si-btn .gh {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.si-btn[disabled] {
+  opacity: 1;
+  cursor: progress;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  border-color: var(--line-2);
+}
+.si-note {
+  margin: 2px 0 0;
+  color: var(--fg-3);
+  font: 400 12px / 1.5 var(--font-mono);
+  text-align: center;
+}
+.si-foot {
+  margin-top: 22px;
+  color: var(--fg-3);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.si-spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--ink) / 0.25);
+  border-top-color: var(--accent);
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .si-spin {
+    animation: si-spin 0.8s linear infinite;
+  }
+  .si-mark {
+    animation: si-mark 1.1s var(--ease-out) both;
+  }
+  .si-mark .enso-ring {
+    animation: si-breathe 7s ease-in-out 1.1s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .si-mark .enso-cut {
+    animation: si-breathe-n 7s ease-in-out 1.1s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .si-word {
+    animation: si-rise 0.8s var(--ease-out) 0.18s both;
+  }
+  .si-tag {
+    animation: si-rise 0.8s var(--ease-out) 0.3s both;
+  }
+  .si-card {
+    animation: si-card 0.9s var(--ease-out) 0.42s both;
+  }
+  .si-foot {
+    animation: si-fade 0.9s ease 0.9s both;
+  }
+}
+@keyframes si-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes si-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes si-card {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes si-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes si-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes si-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045, 1.03);
+  }
+}
+@keyframes si-breathe-n {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(1px, -0.8px) scale(1.07);
+  }
+}

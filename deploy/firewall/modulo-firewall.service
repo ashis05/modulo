@@ -1,0 +1,19 @@
+[Unit]
+Description=Modulo host firewall (drop build, app and connector subnets to the host)
+Documentation=file:///etc/modulo/firewall.nft
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/modulo/firewall.nft
+# The file is one atomic transaction (create-if-missing, delete, recreate), so
+# `systemctl reload` swaps the rules with no gap and a syntax error changes nothing.
+# Prefer reload over restart, which would delete the table first.
+ExecReload=/usr/sbin/nft -f /etc/modulo/firewall.nft
+# "-" ignores failure if the table is already gone. Deletes only our table.
+ExecStop=-/usr/sbin/nft delete table inet modulo_fw
+
+[Install]
+WantedBy=multi-user.target

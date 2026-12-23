@@ -1,0 +1,574 @@
+/* modulo shell, the Frosted Deck, written with the design tokens. The glass recipes live in glass.css (the only file that blurs);
+   this file places things.
+   Blurred layers: navbar + one sidebar + one open menu = 3 at most. Dialogs, toasts, tooltips
+   and every page's content are solid. */
+
+:root {
+  --sw: 232px; /* sidebar width; 62px collapsed (the rail) */
+  --pl: 24px; /* page padding-left with no sidebar */
+}
+body.collapsed {
+  --sw: 62px;
+}
+
+/* ---------- navbar (floating pill) ---------- */
+.nb {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  height: 48px;
+  border-radius: 999px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  will-change: transform;
+  white-space: nowrap;
+}
+.nb-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  font: 500 15px var(--font-ui);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.nb-word {
+  /* the wordmark ends in the ensō, so there is no separate mark; ratio 3611.8 : 840 */
+  width: 77.4px;
+  height: 18px;
+  flex: none;
+  color: var(--fg-1);
+  margin-left: 1px;
+}
+.nb-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line-2);
+  margin: 0 6px;
+}
+.nb-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 999px;
+  color: var(--fg-2);
+  font-weight: 500;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  transition:
+    background var(--d-fast),
+    color var(--d-fast);
+}
+.nb-switch:hover,
+.nb-switch[data-state="open"] {
+  background: rgb(var(--ink) / 0.08);
+  color: var(--fg-1);
+}
+.nb-slash {
+  font: 400 12.5px var(--font-mono);
+  color: var(--fg-3);
+}
+.nb-switch .nm {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nb-switch .ico {
+  width: 16px;
+  height: 16px;
+}
+.nb-links {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+.nb-link {
+  position: relative;
+  z-index: 1;
+  padding: 0 14px;
+  height: 34px;
+  line-height: 34px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--fg-1);
+  opacity: 0.7;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity var(--d-fast);
+}
+.nb-link:hover,
+.nb-link.on {
+  opacity: 1;
+}
+.nb-link.locked {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.nb-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 34px;
+  width: 0;
+  opacity: 0;
+  border-radius: 999px;
+  background: var(--pill);
+}
+/* The first placement jumps; every move after it glides (translate and width, snappy spring). */
+.nb-pill[data-placed] {
+  transition:
+    transform 0.55s var(--spring-snappy),
+    width 0.55s var(--spring-snappy),
+    opacity var(--d-fast);
+}
+.nb-avatar {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.nb-avatar .avatar {
+  width: 34px;
+  height: 34px;
+  font: 600 12px var(--font-mono);
+  transition: border-color var(--d-fast);
+}
+.nb-avatar:hover .avatar {
+  border-color: var(--fg-3);
+}
+
+/* Focus ring on glass: 2 px accent with an offset (an outline, so no clip by the radius). */
+.nb :focus-visible,
+.sb :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- sidebar (floating inset) ---------- */
+.sb {
+  position: fixed;
+  left: 14px;
+  top: 76px;
+  bottom: 20px;
+  width: var(--sw);
+  z-index: 40;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  transition: width 0.6s var(--spring-snappy);
+  animation: sb-in 0.8s var(--spring-smooth) both;
+}
+@keyframes sb-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.sb-head {
+  min-width: 0;
+  padding: 6px 8px 12px;
+  border-bottom: 1px solid var(--line-1);
+  margin-bottom: 8px;
+}
+.sb-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-3);
+  font: 500 12px var(--font-mono);
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.sb-back:hover {
+  color: var(--fg-1);
+}
+.sb-back .ico {
+  width: 14px;
+  height: 14px;
+}
+.sb-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 500 16px var(--font-ui);
+  letter-spacing: -0.01em;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.sb-title .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-status {
+  padding: 4px 8px 0 8px;
+  white-space: nowrap;
+}
+.sb-sub {
+  padding: 2px 8px 0 24px;
+  color: var(--fg-3);
+  font: 400 11.5px var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sb-row {
+  display: contents;
+}
+.sb-pill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  opacity: 0;
+  border-radius: 8px;
+  background: var(--pill);
+}
+.sb-pill[data-placed] {
+  transition:
+    transform 0.55s var(--spring-snappy),
+    opacity var(--d-fast);
+}
+.sb-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--fg-2);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color var(--d-fast);
+}
+.sb-item:hover,
+.sb-item.on {
+  color: var(--fg-1);
+}
+.sb-item .cnt {
+  margin-left: auto;
+  font: 500 11px var(--font-mono);
+  color: var(--fg-3);
+}
+.sb-item.locked {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+.sb-item.locked:hover {
+  color: var(--faint);
+}
+.sb-item .lock {
+  margin-left: auto;
+  width: 13px;
+  height: 13px;
+}
+.sb-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--line-1);
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.sb-foot .host {
+  font: 400 11px var(--font-mono);
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb-collapse {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--fg-3);
+  transition:
+    background var(--d-fast),
+    color var(--d-fast),
+    transform var(--d-press);
+}
+.sb-collapse:hover {
+  background: rgb(var(--ink) / 0.08);
+  color: var(--fg-1);
+}
+.sb-collapse:active {
+  transform: scale(0.96);
+}
+
+/* collapsed: icons only; labels stay as aria-label and a tooltip */
+body.collapsed .sb .t,
+body.collapsed .sb .cnt,
+body.collapsed .sb-sub,
+body.collapsed .sb-status,
+body.collapsed .sb-foot .host,
+body.collapsed .sb-back span,
+body.collapsed .sb-title .nm {
+  display: none;
+}
+body.collapsed .sb-item {
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+}
+body.collapsed .sb-item .lock {
+  display: none;
+}
+body.collapsed .sb-title {
+  padding: 0;
+  justify-content: center;
+}
+body.collapsed .sb-back {
+  justify-content: center;
+}
+body.collapsed .sb-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+body.collapsed .sb-foot {
+  flex-direction: column-reverse;
+}
+
+/* ---------- page ---------- */
+.page {
+  padding: 96px 28px 64px var(--pl);
+  transition: padding-left 0.6s var(--spring-snappy);
+  min-height: 100vh;
+}
+body.has-side .page {
+  padding-left: calc(var(--sw) + 14px + 28px);
+}
+.page:focus {
+  outline: none;
+}
+.inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.inner h1:focus,
+.inner h1:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* page header (PageHeader.tsx): mono label, title, sub line, actions */
+.ph {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.ph h1 {
+  font: 350 40px / 1.05 var(--font-ui);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.ph .label {
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.ph .sub {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--fg-2);
+  flex-wrap: wrap;
+}
+.ph-act {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- popovers and menus (glass recipe in glass.css) ---------- */
+.menu.pop {
+  min-width: 200px;
+  padding: 6px;
+  border-radius: var(--r-dialog);
+  z-index: 85;
+}
+.menu[data-state="open"] {
+  animation: gpop-in 0.4s var(--spring-snappy) both;
+}
+.menu[data-state="closed"] {
+  animation: gpop-out 0.12s forwards;
+}
+@keyframes gpop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gpop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.menu .mi {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--fg-2);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu .mi:hover,
+.menu .mi[data-highlighted] {
+  background: rgb(var(--ink) / 0.08);
+  color: var(--fg-1);
+  box-shadow: none;
+}
+.menu .mi.cur {
+  color: var(--fg-1);
+}
+.menu-sep {
+  border-top: 1px solid var(--line-1);
+  margin: 4px 0;
+}
+.menu .ph-lbl {
+  padding: 6px 10px 4px;
+}
+.menu .mh {
+  padding: 8px 10px 6px;
+}
+.menu .mh b {
+  display: block;
+  font-weight: 500;
+}
+
+/* ---------- solid layers: tooltips, dialogs, toasts, hold-to-confirm ---------- */
+.tip {
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 12px 30px -12px rgb(0 0 0);
+}
+.dialog {
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-dialog);
+  padding: var(--s-6);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0);
+}
+.dialog h2 {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.toasts {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+.toast {
+  position: static;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 12px 30px -12px rgb(0 0 0);
+}
+.toast .ico.ok {
+  color: var(--ok);
+}
+
+.btn.hold {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  min-width: 160px;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 16%, var(--bg-3));
+  border-color: var(--bad);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.btn.hold i {
+  position: absolute;
+  inset: 0;
+  background: var(--bad);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--ease-out);
+}
+.btn.hold.holding i {
+  transform: scaleX(1);
+  transition: transform 1.1s linear;
+}
+.btn.hold span {
+  position: relative;
+  z-index: 1;
+  transition: color var(--d-base);
+}
+.btn.hold.holding span {
+  color: var(--bg-0);
+}
+.btn.hold:hover {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 16%, var(--bg-3));
+}
+/* Reduced motion: no fill, and the hold is 250 ms (HoldButton.tsx). */
+@media (prefers-reduced-motion: reduce) {
+  .btn.hold.holding i {
+    transform: scaleX(0);
+    transition: none;
+  }
+  .btn.hold.holding span {
+    color: var(--bad);
+    text-decoration: underline;
+  }
+}

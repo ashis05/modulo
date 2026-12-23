@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+!.env.example
+tests
+**/*.test.ts
+**/*.test.tsx
+vitest*.config.ts
+Dockerfile
+.dockerignore

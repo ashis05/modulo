@@ -1,0 +1,81 @@
+# Local development database. Local only: on the server, Postgres has no
+# published port (see deploy/compose.yml).
+#
+#   make db-up / make db-down   (also starts the test S3 on 127.0.0.1:9000 and Garage on 3900/3903)
+#   psql postgres://modulo:modulo@127.0.0.1:5432/modulo
+
+name: modulo-dev
+
+services:
+  db:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: modulo
+      POSTGRES_PASSWORD: modulo # dev only, bound to 127.0.0.1
+      POSTGRES_DB: modulo
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # Postgres 18+ keeps its data under /var/lib/postgresql (versioned
+      # subfolder), not /var/lib/postgresql/data.
+      - modulo-dev-db:/var/lib/postgresql
+    mem_limit: 512m
+    healthcheck:
+      # -h 127.0.0.1: the first-start init server listens on the socket only,
+      # so a TCP check can't report healthy before the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U modulo -d modulo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # S3-compatible server for the backup tests. MinIO's community
+  # build by Chainguard, pinned by digest; the project is in maintenance mode,
+  # which is fine for a test fixture. Loopback only, plain http, a
+  # throwaway data directory, dev credentials that are the TEST_S3_* defaults in
+  # the Makefile. The image has no shell, so there is no healthcheck: the tests
+  # retry until it answers.
+  s3:
+    image: chainguard/minio@sha256:bd92a45b821c0d85772c607ed7b49693efe78b3ffffae301b5d1b0981660de22
+    command: ["server", "/data", "--address", ":9000"]
+    environment:
+      MINIO_ROOT_USER: modulominio # dev only, bound to 127.0.0.1
+      MINIO_ROOT_PASSWORD: modulominio-dev-secret
+    ports:
+      - "127.0.0.1:9000:9000"
+    read_only: true
+    tmpfs:
+      - /data:uid=65532,gid=65532,mode=0700
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+  # Garage for the crate tests. Same pinned image as deploy/compose.yml, one
+  # node, SQLite, throwaway tmpfs data and inline dev secrets (dev/garage/garage.toml).
+  # Loopback only: S3 on 3900, admin on 3903. No shell in the image, so the
+  # cluster layout is applied by the agent's own bootstrap. The healthcheck
+  # calls the binary. Bring up alone: docker compose -f dev/compose.yml up -d garage
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    user: "10003:10003"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+    ports:
+      - "127.0.0.1:3900:3900"
+      - "127.0.0.1:3903:3903"
+    read_only: true
+    tmpfs:
+      - /meta:uid=10003,gid=10003,mode=0700
+      - /data:uid=10003,gid=10003,mode=0700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 3s
+
+volumes:
+  modulo-dev-db:

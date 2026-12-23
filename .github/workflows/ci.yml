@@ -1,0 +1,169 @@
+name: CI
+
+# push only on main (the commits Release builds from); every other branch is
+# tested through its pull request. Without this limit a branch with an open PR
+# ran CI twice per commit, once for push and once for pull_request.
+# Doc-only changes skip CI. Note: if branch protection ever requires these
+# jobs, doc-only PRs would wait for them forever; drop paths-ignore then.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "design/**"
+      - LICENSE
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "design/**"
+      - LICENSE
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same server settings as the dev database, so the Makefile defaults work.
+  DATABASE_URL: postgres://modulo:modulo@127.0.0.1:5432/modulo?sslmode=disable
+
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: modulo
+          POSTGRES_PASSWORD: modulo
+          POSTGRES_DB: modulo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U modulo -d modulo"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.3.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.8.1
+          cache: pnpm
+          cache-dependency-path: panel/pnpm-lock.yaml
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.1
+          cache-dependency-path: |
+            tools/go.sum
+            agent/go.sum
+      - run: pnpm --dir panel install --frozen-lockfile
+      - run: pnpm --dir panel lint
+      - run: pnpm --dir panel typecheck
+      - run: pnpm --dir panel test
+      # The Postgres and Redis that the modulo-dbq read-only attack tests use.
+      # Without these variables those tests skip.
+      - name: Start the modulo-dbq test databases
+        run: |
+          vars="$(agent/internal/dbq/testdata/setup.sh up)"
+          echo "${vars#export }" | tr ' ' '\n' >> "$GITHUB_ENV"
+      # The test S3 for the backup tests: MinIO's community build,
+      # pinned by digest, published on the runner's loopback only. It is a step
+      # and not a `services:` entry because the image has no default command and
+      # service containers cannot pass one. The same image and credentials as
+      # dev/compose.yml; plain http (the tests set AllowInsecure).
+      - name: Start the test S3
+        run: |
+          docker run -d --name test-s3 -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=modulominio -e MINIO_ROOT_PASSWORD=modulominio-dev-secret \
+            chainguard/minio@sha256:bd92a45b821c0d85772c607ed7b49693efe78b3ffffae301b5d1b0981660de22 \
+            server /data --address :9000
+          {
+            echo "TEST_S3_ENDPOINT=http://127.0.0.1:9000"
+            echo "TEST_S3_ACCESS_KEY=modulominio"
+            echo "TEST_S3_SECRET_KEY=modulominio-dev-secret"
+          } >> "$GITHUB_ENV"
+      # The real age binary, for the test that decrypts a backup the way a person
+      # would. Pinned release, checked by sha256 before it is unpacked.
+      - name: Install age
+        env:
+          AGE_VERSION: v1.4.0
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          curl -fsSL -o /tmp/age.tgz "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-amd64.tar.gz"
+          echo "${AGE_SHA256}  /tmp/age.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+          age --version
+      # Also runs the agent integration tests (test-int-go); the postgres
+      # service user is a superuser, so they can create throwaway databases.
+      - run: make test-int
+
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.1
+          cache-dependency-path: |
+            agent/go.sum
+            contracts/go.sum
+      - name: gofmt
+        run: |
+          out="$(gofmt -l agent contracts)"
+          if [ -n "$out" ]; then echo "gofmt needed:"; echo "$out"; exit 1; fi
+      - run: go vet ./agent/... ./contracts/...
+      - run: go test ./agent/... ./contracts/...
+
+  gen-current:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:19.0-alpine
+        env:
+          POSTGRES_USER: modulo
+          POSTGRES_PASSWORD: modulo
+          POSTGRES_DB: modulo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U modulo -d modulo"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.3.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.8.1
+          cache: pnpm
+          cache-dependency-path: panel/pnpm-lock.yaml
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.1
+          cache-dependency-path: |
+            tools/go.sum
+            agent/go.sum
+      - run: pnpm --dir panel install --frozen-lockfile
+      # make gen builds and drops its own modulo_gen database on the service.
+      - run: make gen
+      - name: Generated code is committed
+        run: |
+          git diff --exit-code
+          untracked="$(git ls-files --others --exclude-standard)"
+          if [ -n "$untracked" ]; then echo "untracked files after make gen:"; echo "$untracked"; exit 1; fi

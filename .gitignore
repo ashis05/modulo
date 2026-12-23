@@ -1,0 +1,11 @@
+*.pem
+*.key
+.env*
+!.env.example
+secrets/
+!agent/internal/secrets/
+node_modules/
+bin/
+
+# Optional local word list for panel/tests/owner-scan.ts
+/panel/tests/.owner-words

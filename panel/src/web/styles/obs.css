@@ -1,0 +1,579 @@
+/* Observability: Logs, Metrics, Crashes. Tokens only, so light and dark both work. */
+
+/* The log viewer (Live and History) is an opaque well: a bar on --bg-1, the lines on --bg-0, mono. */
+.obs-logv {
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  background: var(--bg-1);
+  overflow: hidden;
+}
+.obs-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: 12px;
+}
+.obs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-1);
+}
+.obs-bar .input {
+  height: 28px;
+}
+.obs-bar .grow {
+  flex: 1 1 200px;
+  max-width: 360px;
+  min-width: 140px;
+}
+.obs-bar .sel {
+  flex: 0 0 auto;
+  min-width: 140px;
+}
+
+fieldset.obs-seg {
+  margin: 0;
+  min-width: 0;
+}
+/* segmented control */
+.obs-seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+}
+.obs-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: 500 12.5px var(--font-mono);
+  color: var(--fg-3);
+  cursor: pointer;
+  transition:
+    background var(--d-fast),
+    color var(--d-fast);
+}
+.obs-seg button:hover {
+  color: var(--fg-1);
+}
+.obs-seg button[aria-pressed="true"] {
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+.obs-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.obs-toggle {
+  height: 28px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--line-2);
+  background: none;
+  color: var(--muted);
+  font: 600 12px var(--font-mono);
+  cursor: pointer;
+}
+.obs-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.obs-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.obs-note {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.obs-note .ico {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* The log list is windowed: rows have a fixed height so only the visible ones are in the DOM. */
+.ol {
+  position: relative;
+  background: var(--bg-0);
+  border-top: 1px solid var(--line-1);
+  height: min(62vh, 560px);
+  overflow: auto;
+  font: var(--fs-mono) / 21px var(--font-mono);
+}
+.ol:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ol-rows {
+  position: absolute;
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+}
+.ol .l:hover {
+  background: rgb(var(--ink) / 0.04);
+}
+.ol .l {
+  height: 21px;
+  padding: 0 var(--s-4);
+  white-space: pre;
+  display: flex;
+  align-items: center;
+}
+.ol .ts {
+  color: var(--faint);
+  margin-right: 12px;
+  user-select: none;
+  flex: none;
+}
+.ol .sx {
+  flex: none;
+  width: 34px;
+  margin-right: 8px;
+  color: var(--muted);
+  user-select: none;
+  font-size: 11px;
+}
+.ol .l.err {
+  background: color-mix(in oklab, var(--bad) 13%, transparent);
+  color: color-mix(in oklab, var(--bad) 72%, var(--text));
+  box-shadow: inset 2px 0 0 var(--bad);
+}
+.ol .l.err .sx {
+  color: inherit;
+  font-weight: 600;
+}
+.ol .l.mark {
+  color: var(--muted);
+  justify-content: center;
+  font-style: italic;
+}
+.ol .l.mark.gap,
+.ol .l.mark.crash {
+  color: color-mix(in oklab, var(--run) 80%, var(--text));
+}
+.ol .l.mark.crash {
+  color: color-mix(in oklab, var(--bad) 72%, var(--text));
+  font-style: normal;
+  font-weight: 600;
+}
+.ol-wrap {
+  position: relative;
+}
+/* the Follow pill, bottom right of the well */
+.ol-pill {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 2;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fg-1);
+  color: var(--fg-inv);
+  font: 500 12.5px var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  animation: obs-pill-in 0.5s var(--spring-snappy) both;
+}
+.ol-pill .ico {
+  width: 14px;
+  height: 14px;
+}
+@keyframes obs-pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+}
+/* New live lines fade in over 120 ms; reduced motion keeps them still. */
+@media (prefers-reduced-motion: no-preference) {
+  .ol .l.new {
+    animation: obs-line-in 120ms linear both;
+  }
+}
+@keyframes obs-line-in {
+  from {
+    opacity: 0;
+  }
+}
+.ol-empty {
+  padding: var(--s-8) var(--s-4);
+  text-align: center;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  background: var(--bg-0);
+  border-top: 1px solid var(--line-1);
+}
+.obs-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  align-items: center;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-1);
+  font: 400 12px var(--font-mono);
+  color: var(--fg-3);
+}
+.obs-foot-top {
+  border-top: 0;
+  border-bottom: 1px solid var(--line-1);
+}
+.obs-pad {
+  padding: 8px 10px;
+}
+.obs-pad-m {
+  padding: 12px;
+}
+.obs-pad-l {
+  padding: 16px;
+}
+.obs-bad {
+  color: var(--bad);
+  font-size: 13px;
+  margin: 6px 12px 0;
+}
+.obs-sect {
+  margin-top: 16px;
+}
+.obs-h {
+  margin: 0 0 8px;
+}
+.obs-ico {
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.obs-quiet {
+  margin: 0;
+  padding: 14px 16px;
+}
+.obs-flush {
+  margin: 0;
+}
+.obs-refresh {
+  margin: 8px 0 0;
+}
+.obs-note,
+.obs-state {
+  font: 400 12px var(--font-mono);
+}
+
+.obs-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* Metric graphs: opaque cards, the line draws itself once and later updates tween */
+.mc-card {
+  background: var(--bg-1);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  padding: 16px 20px;
+  min-width: 0;
+}
+.mc-card .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.mc-card h3 {
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.mc {
+  position: relative;
+}
+.mc-svg {
+  clip-path: inset(-2px 100% -2px 0);
+}
+.mc-svg.go {
+  clip-path: inset(-2px);
+  transition: clip-path 1s var(--ease-draw) 0.1s;
+}
+.mc-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px var(--s-3);
+}
+.mc-head .big {
+  font: 350 28px / 1 var(--font-ui);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.mc-plot {
+  position: relative;
+  margin-top: var(--s-3);
+  height: 120px;
+  touch-action: pan-y;
+}
+.mc-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.mc-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+.mc-line {
+  fill: none;
+  stroke: var(--fg-1);
+  stroke-width: 1.5;
+  transition: d 0.6s var(--ease-out);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mc-line.two {
+  stroke: var(--muted);
+  stroke-dasharray: 5 3;
+}
+.mc-grid {
+  stroke: var(--line-1);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mc-limit {
+  stroke: var(--muted);
+  stroke-dasharray: 3 4;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mc-gap {
+  fill: url(#mc-hatch);
+}
+.mc-hatch {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.mc-cursor {
+  stroke: var(--muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mc-axis {
+  display: flex;
+  justify-content: space-between;
+  font: 11px var(--font-mono);
+  color: var(--faint);
+  margin-top: 6px;
+}
+.mc-tip {
+  margin-top: 6px;
+  min-height: 18px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.mc-mk {
+  position: absolute;
+  top: -10px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+  color: var(--accent);
+}
+.mc-mk.crash {
+  color: var(--bad);
+}
+.mc-mk span {
+  width: 10px;
+  height: 10px;
+  display: block;
+  background: currentColor;
+}
+.mc-mk.idle {
+  cursor: default;
+}
+.mc-mk.deploy span {
+  border-radius: 50%;
+}
+.mc-mk.crash span {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.mc-mk:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+.mc-mkline {
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  width: 0;
+  border-left: 1.25px dashed var(--accent);
+  pointer-events: none;
+}
+.mc-mkline.crash {
+  border-left-style: solid;
+  border-left-color: var(--bad);
+  opacity: 0.7;
+}
+.mc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: var(--s-3);
+}
+.mc-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--text);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.mc-legend i.dash {
+  border-top-style: dashed;
+  border-top-color: var(--muted);
+}
+.mc-legend i.dep {
+  border-top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mc-legend i.cr {
+  border-top: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--bad);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.mc-legend i.gp {
+  height: 9px;
+  border: 1px solid var(--line-2);
+  background: repeating-linear-gradient(45deg, var(--line-2) 0 1px, transparent 1px 4px);
+}
+
+.obs-statlink {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r-card);
+}
+.obs-statlink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.spark {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: var(--s-2);
+}
+.spark path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+/* Crashes */
+.cr-list {
+  display: grid;
+}
+.cr-row {
+  padding: 10px var(--s-4);
+  border-top: 1px solid var(--line-1);
+  scroll-margin-top: 72px;
+}
+.cr-row:first-child {
+  border-top: 0;
+}
+.cr-row:target,
+.cr-row.hit {
+  background: var(--accent-soft);
+}
+.cr-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--s-3);
+  font-size: var(--fs-sm);
+}
+.cr-main .when {
+  color: var(--muted);
+}
+.cr-lines {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  font: var(--fs-mono) / 1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .obs-bar .grow {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .obs-bar .sel {
+    flex: 1 1 130px;
+  }
+  .ol {
+    height: min(60vh, 460px);
+  }
+  .ol .l {
+    padding: 0 var(--s-3);
+  }
+  .mc-plot {
+    height: 140px;
+  }
+  .mc-mk {
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ol {
+    scroll-behavior: auto;
+  }
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "build",
+    "project_id": "018c8f2e-0000-7000-8000-000000000001",
+    "app_id": "018c8f2e-0000-7000-8000-0000000000a1",
+    "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+    "source_deployment_id": "",
+    "hash": "6d730e31df069939b776e10c9708d2fd5eee7482b240e5930386f16ce303b9fb"
+  },
+  {
+    "kind": "build",
+    "project_id": "018c8f2e-0000-7000-8000-000000000001",
+    "app_id": "018c8f2e-0000-7000-8000-0000000000a1",
+    "commit_sha": "",
+    "source_deployment_id": "",
+    "hash": "ef1fdef696b6305dc2de28136743312aaa326bca13ac1d718a505ab93ef3197c"
+  },
+  {
+    "kind": "redeploy",
+    "project_id": "018c8f2e-0000-7000-8000-000000000001",
+    "app_id": "018c8f2e-0000-7000-8000-0000000000a1",
+    "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+    "source_deployment_id": "018c8f2e-0000-7000-8000-0000000000d1",
+    "hash": "5c106b400cb3ca97374432875ff341937b9ed6432cae31e83f06d51986b1ebef"
+  },
+  {
+    "kind": "redeploy",
+    "project_id": "018c8f2e-0000-7000-8000-000000000001",
+    "app_id": "018c8f2e-0000-7000-8000-0000000000a1",
+    "commit_sha": "",
+    "source_deployment_id": "018c8f2e-0000-7000-8000-0000000000d1",
+    "hash": "51fbed281689b8a63793d71b4ece7828c6fcefae01132e8d4c7adbef2bdda063"
+  },
+  {
+    "kind": "rollback",
+    "project_id": "018c8f2e-0000-7000-8000-000000000001",
+    "app_id": "018c8f2e-0000-7000-8000-0000000000a1",
+    "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+    "source_deployment_id": "018c8f2e-0000-7000-8000-0000000000d1",
+    "hash": "0d468146eeb9fa07a90b2238e0050fe7b0b2265722da81c2ab280185d51c4625"
+  }
+]

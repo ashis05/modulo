@@ -1,0 +1,33 @@
+# buildkitd config, mounted read-only at /etc/buildkit/buildkitd.toml.
+# No [grpc] address (the only listener is the unix socket from --addr) and no
+# registry credentials (the agent sends them per build through the client session).
+
+[worker.oci]
+  gc = true
+  # RUN steps and the network namespace. With BuildKit v0.35.1, "auto" uses CNI only if
+  # a config file exists at the default path (~/.config/buildkit/cni.json when rootless).
+  # The image ships none and none is mounted, so "auto" falls back to the HOST provider,
+  # which for a rootless buildkitd means buildkitd's OWN container network. So a RUN step
+  # shares the network of the buildkitd container (modulo_build + modulo_registry): the
+  # internet, and the registry by name (it needs the htpasswd login). `RUN --network=none`
+  # still gives an empty namespace. `RUN --network=host` is a separate entitlement we do
+  # not grant (the build fails). The buildkitd log shows `worker.network:host`. To change
+  # it, add a CNI config (mode "cni" or "bridge"). Do not rely on "auto" silently picking
+  # something else after an upgrade; re-check the worker label.
+  networkMode = "auto"
+
+  # Cache budget: at most 12 GB, so the build cache cannot fill a small disk (the
+  # registry needs room too).
+  # Policies are tried in order. Recent cache is kept, then the oldest goes first.
+  [[worker.oci.gcpolicy]]
+    keepDuration = "168h"
+    filters = ["type==source.local", "type==exec.cachemount"]
+  [[worker.oci.gcpolicy]]
+    all = true
+    maxUsedSpace = "12GB"
+    reservedSpace = "2GB"
+
+# The registry is plain HTTP on the internal modulo_registry network.
+[registry."registry:5000"]
+  http = true
+  insecure = true

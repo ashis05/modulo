@@ -1,0 +1,5 @@
+# tygo: TypeScript types for the panel, generated from contracts/*.go.
+# Run with `make gen` (from inside contracts/). Never edit panel/src/shared/contracts.ts by hand.
+packages:
+  - path: github.com/ashis05/modulo/contracts
+    output_path: ../panel/src/shared/contracts.ts

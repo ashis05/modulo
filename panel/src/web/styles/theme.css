@@ -1,0 +1,109 @@
+/* =====================================================================
+   modulo Tailwind v4 theme · v1
+   Imported after tokens.css:
+     @import "tailwindcss";
+     @import "./tokens.css";   source of truth: the CSS variables
+     @import "./theme.css";    this file: exposes them as Tailwind utilities
+   Every value points at a tokens.css variable, so change a colour there, not here.
+   `--color-*: initial` etc. drops Tailwind's default palette, so only modulo
+   colours exist (bg-surface, text-muted, border-line, bg-accent, text-bad…).
+   ===================================================================== */
+
+@theme {
+  /* ---- Colours ---- */
+  --color-*: initial;
+  /* carbon-blue */
+  --color-bg-0: var(--bg-0);
+  --color-bg-1: var(--bg-1);
+  --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
+  --color-fg-1: var(--fg-1);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-fg-inv: var(--fg-inv);
+  --color-line-1: var(--line-1);
+  --color-pill: var(--pill);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  /* short aliases */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-well: var(--well);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  /* status: always paired with a shape + label (a status is never shown by colour alone) */
+  --color-ok: var(--ok);
+  --color-run: var(--run);
+  --color-bad: var(--bad);
+  --color-wait: var(--wait);
+  --color-off: var(--off);
+  --color-ok-soft: var(--ok-soft);
+  --color-run-soft: var(--run-soft);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* ---- Type ---- */
+  --font-*: initial;
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-mono);
+
+  --text-*: initial;
+  --text-label: var(--fs-label);
+  --text-label--letter-spacing: var(--track-label);
+  --text-sm: var(--fs-sm);
+  --text-mono: var(--fs-mono);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-h2: var(--fs-h2);
+  --text-h2--letter-spacing: var(--track-head);
+  --text-h1: var(--fs-h1);
+  --text-h1--letter-spacing: var(--track-head);
+  --text-display: var(--fs-display);
+  --text-display--letter-spacing: var(--track-head);
+
+  /* ---- Space: Tailwind's 4px step already matches the 4px grid (p-1 = 4px, p-3 = 12px…) ---- */
+  --spacing: 4px;
+
+  /* ---- Radius ---- */
+  --radius-*: initial;
+  --radius-sm: var(--r-sm);
+  --radius-ctl: var(--r-ctl);
+  --radius-card: var(--r-card);
+  --radius-dialog: var(--r-dialog);
+  --radius-pill: var(--r-pill);
+
+  /* ---- Depth ---- */
+  --shadow-*: initial;
+  --shadow-over: var(--shadow-over);
+  --shadow-focus: var(--focus);
+  --blur-glass: var(--glass-blur);
+
+  /* ---- Motion ---- */
+  --ease-out: var(--ease-out);
+  --ease-spring: var(--ease-spring);
+}
+
+/* Layout sizes used by the shell */
+@utility w-sidebar { width: var(--sidebar-w); }
+@utility h-topbar { height: var(--topbar-h); }
+@utility h-row { height: var(--row); }
+@utility max-w-content { max-width: var(--content-max); }
+
+/* Mono caps eyebrow / table header */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--muted);
+}

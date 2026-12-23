@@ -1,0 +1,15 @@
+#1 [railpack] install: mise install node@22
+mise node@22.11.0 download node-v22.11.0-linux-x64.tar.xz    1.2MiB/28.5MiB    4%
+mise node@22.11.0 download node-v22.11.0-linux-x64.tar.xz    7.8MiB/28.5MiB   27%
+mise node@22.11.0 download node-v22.11.0-linux-x64.tar.xz   19.9MiB/28.5MiB   70%
+mise node@22.11.0 download node-v22.11.0-linux-x64.tar.xz   28.5MiB/28.5MiB  100%
+mise node@22.11.0 extract node-v22.11.0-linux-x64.tar.xz
+mise npm:pnpm@9.12.0 [##########          ]
+mise npm:pnpm@9.12.0 [##############      ]
+mise npm:pnpm@9.12.0 [####################]
+mise ERROR failed to download https://example.test/x.tar.gz: 503 at 40%
+mise ERROR failed to download https://example.test/x.tar.gz: 503 at 80%
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 120, reused 80, downloaded 12, added 0
+Progress: resolved 300, reused 200, downloaded 40, added 0
+Done in 14.2s

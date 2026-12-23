@@ -1,0 +1,9 @@
+.git
+**/node_modules
+panel
+design
+dev
+bin
+*.md
+.env*
+*.pem

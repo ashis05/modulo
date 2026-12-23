@@ -1,0 +1,111 @@
+/* Right-edge side sheet (SideSheet.tsx). One blurred layer at most (the header); the body is opaque.
+   Transform and opacity only, with the motion tokens. */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--scrim);
+}
+.sheet {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(480px, 38vw, 560px);
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-over);
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--line);
+}
+.sheet-head h2 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.sheet-head .desc {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+.sheet-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sheet-x:hover {
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+.sheet-x:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-5);
+  background: var(--bg-1);
+}
+.sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--line);
+  background: var(--bg-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-scrim[data-state="open"] {
+    animation: sheet-fade var(--d-base) var(--ease-out);
+  }
+  .sheet-scrim[data-state="closed"] {
+    animation: sheet-fade var(--d-fast) var(--ease-out) reverse forwards;
+  }
+  .sheet[data-state="open"] {
+    animation: sheet-in var(--d-base) var(--ease-out);
+  }
+  .sheet[data-state="closed"] {
+    animation: sheet-in var(--d-fast) var(--ease-in-out) reverse forwards;
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+@media (max-width: 560px) {
+  .sheet {
+    width: 100vw;
+    border-left: 0;
+  }
+  .sheet-head,
+  .sheet-body,
+  .sheet-foot {
+    padding-left: var(--s-4);
+    padding-right: var(--s-4);
+  }
+}

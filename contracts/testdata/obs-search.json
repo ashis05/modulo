@@ -1,0 +1,32 @@
+{
+  "comment": "Shared vectors for the observability search box. valid: Go (contracts/obs_test.go) and TypeScript (panel/src/shared/obs.test.ts) both check it. match: for the matcher in the agent, which compares the search with REDACTED lines only (strings.ToLower on both sides when case-insensitive). The search text is never put into a LogQL query (guide: The search oracle).",
+  "valid": [
+    { "input": "error", "ok": true },
+    { "input": "a", "ok": true },
+    { "input": "GET /health 200", "ok": true },
+    { "input": "quote \" and backslash \\ and brace { and pipe | and backtick `", "ok": true },
+    { "input": "regexp .* (a|b)+ [x] ^$", "ok": true },
+    { "input": "{container=\"modulo-other-12345678\"}", "ok": true },
+    { "input": "unicode: café 日本語 😀", "ok": true },
+    { "input": "", "ok": false, "why": "empty" },
+    { "input": "line\nbreak", "ok": false, "why": "newline" },
+    { "input": "tab\there", "ok": false, "why": "tab" },
+    { "input": "nul\u0000byte", "ok": false, "why": "NUL" },
+    { "input": "bell\u0007", "ok": false, "why": "control" },
+    { "input": "del\u007f", "ok": false, "why": "DEL" },
+    { "input": "c1\u0085control", "ok": false, "why": "C1 control" }
+  ],
+  "longest": { "chars": 200, "ok": true },
+  "tooLong": { "chars": 201, "ok": false },
+  "match": [
+    { "line": "GET /health 200", "search": "health", "caseSensitive": false, "want": true },
+    { "line": "GET /health 200", "search": "HEALTH", "caseSensitive": false, "want": true },
+    { "line": "GET /health 200", "search": "HEALTH", "caseSensitive": true, "want": false },
+    { "line": "price is $5.00 (net)", "search": "$5.00 (net)", "caseSensitive": true, "want": true },
+    { "line": "price is 5x00", "search": "5.00", "caseSensitive": false, "want": false },
+    { "line": "a|b", "search": "a|b", "caseSensitive": false, "want": true },
+    { "line": "token=[redacted] user=bob", "search": "[redacted]", "caseSensitive": true, "want": true },
+    { "line": "token=[redacted] user=bob", "search": "s3cr3tvalue", "caseSensitive": false, "want": false },
+    { "line": "ÉCOLE", "search": "école", "caseSensitive": false, "want": true }
+  ]
+}

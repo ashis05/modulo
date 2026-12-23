@@ -1,0 +1,518 @@
+# Modulo stack. Lives in /opt/stacks/modulo/ next to traefik/.
+#   docker compose pull && docker compose up -d
+# Roll back by pinning a commit: MODULO_TAG=<sha> docker compose up -d
+# Networks: modulo_connect (10.201.0.0/24) holds Traefik and the Mode 2 connectors only.
+# Only the registry publishes a port (127.0.0.1:5000, loopback only; the single
+# exception to "no published ports") and only the agent mounts docker.sock. buildkitd is never on modulo_internal.
+# modulo_storage (internal, Docker-assigned subnet) holds Garage, Traefik (the s3.<domain>
+# route to Garage's S3 port) and the agent (admin API and S3 calls). Garage is on that
+# network ONLY: not on modulo_internal, so the panel and Postgres cannot reach it. Garage
+# publishes no port and is on no proj_ network.
+
+name: modulo
+
+services:
+  traefik:
+    image: traefik:v3.8.0
+    # Fixed name: the agent connects this container to each project network
+    # (TRAEFIK_CONTAINER below). Keep the two in step.
+    container_name: modulo-traefik-1
+    restart: unless-stopped
+    networks:
+      modulo_edge:
+        aliases: [traefik] # the host cloudflared reaches http://traefik:80
+        # Pins the default route to modulo_edge. Without it Docker picks the default
+        # gateway by network NAME, and "modulo_connect" sorts before "modulo_edge", so
+        # Traefik's own traffic would leave sourced from 10.201.0.0/24 (the firewall's
+        # connector range). Re-check with `docker exec modulo-traefik-1 ip route`.
+        gw_priority: 100
+      modulo_web: {}
+      # The agent-written s3.yml route points at http://garage:3900 here.
+      modulo_storage: {}
+      # Mode 2 connectors reach Traefik here (alias traefik) and nowhere else.
+      modulo_connect:
+        aliases: [traefik]
+    environment:
+      # Read by traefik/dynamic/panel.yml (the file provider renders {{ env "..." }}).
+      MODULO_PANEL_HOST: ${MODULO_PANEL_HOST:?set MODULO_PANEL_HOST in .env}
+    volumes:
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      # One writable-by-the-agent volume holds panel.yml (seeded by agent-volumes-init)
+      # and the per-app route files. Traefik only reads it. Traefik does not watch
+      # subfolders, so an apps/ subfolder would not reload live; hence one flat dir.
+      - modulo-traefik-dynamic:/etc/traefik/dynamic:ro
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m # leaves headroom under load
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      agent-volumes-init:
+        condition: service_completed_successfully
+
+  db:
+    image: postgres:19.0-alpine
+    restart: unless-stopped
+    networks: [modulo_internal]
+    environment:
+      POSTGRES_USER: modulo
+      POSTGRES_DB: modulo
+      POSTGRES_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+      # Postgres 18+ keeps data in a versioned folder under /var/lib/postgresql.
+      - modulo-db:/var/lib/postgresql
+      # Root-owned (mode 600); the entrypoint reads it as root on first start.
+      - /opt/modulo/secrets/db-password:/run/secrets/db-password:ro
+    mem_limit: 512m
+    pids_limit: 256
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # TCP, not the socket: the first-start init server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U modulo -d modulo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: ghcr.io/ashis05/modulo-migrate:${MODULO_TAG:-main}
+    restart: "no"
+    networks: [modulo_internal]
+    user: "10001:10001"
+    environment:
+      DATABASE_URL: postgres://modulo@db:5432/modulo?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/secrets/db-password
+    volumes:
+      # Only the panel's copy of the password (owner 10001, mode 400), not the folder.
+      - /opt/modulo/secrets/panel/db-password:/run/secrets/db-password:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 64
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Pull-only entries: `docker compose pull` fetches these two images with the
+  # host's own registry access (the agent must never hold registry credentials). Zero replicas: `up -d` starts nothing for them, they have no
+  # network, volume, port or env. The agent runs the images itself (DBQ_IMAGE and
+  # DBGATE_IMAGE below, the same values), so a pin in .env is what gets pulled.
+  dbq-image:
+    image: ${DBQ_IMAGE:-ghcr.io/ashis05/modulo-dbq:${MODULO_TAG:-main}}
+    network_mode: none # keeps compose from creating its default network for these
+    deploy:
+      replicas: 0
+  dbgate-image:
+    image: ${DBGATE_IMAGE:-ghcr.io/ashis05/modulo-dbgate:${MODULO_TAG:-main}}
+    network_mode: none # keeps compose from creating its default network for these
+    deploy:
+      replicas: 0
+
+  panel:
+    image: ghcr.io/ashis05/modulo-panel:${MODULO_TAG:-main}
+    restart: unless-stopped
+    networks: [modulo_web, modulo_internal]
+    user: "10001:10001"
+    environment:
+      NODE_ENV: production
+      BETTER_AUTH_URL: https://${MODULO_PANEL_HOST:?set MODULO_PANEL_HOST in .env}
+      MODULO_ADMINS: ${MODULO_ADMINS:?set MODULO_ADMINS in .env}
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      APP_HOST_TEMPLATE: "${APP_HOST_TEMPLATE:-{app}-app.{zone}}"
+      INSTANCE_NAME: ${INSTANCE_NAME:-modulo}
+      # The families new databases get; keep both equal to the agent's own (below).
+      BACKUP_DEFAULT_PREFIX: modulo/ # default backup prefix for new targets
+      DATABASE_NAME_PREFIX: modulo
+      DATABASE_ROLE_PREFIX: modulo
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      DATABASE_URL: postgres://modulo@db:5432/modulo?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/secrets/db-password
+      BETTER_AUTH_SECRET_FILE: /run/secrets/better-auth-secret
+      GITHUB_CLIENT_ID_FILE: /run/secrets/github-client-id
+      GITHUB_CLIENT_SECRET_FILE: /run/secrets/github-client-secret
+      GITHUB_WEBHOOK_SECRET_FILE: /run/secrets/github-webhook-secret
+      # A plain on/off flag so the Domains screen knows whether Mode 1 can work.
+      # NOT a token: the panel never gets a Cloudflare credential. Set CF_CONFIGURED=1 in
+      # .env once the platform token file is installed. Off by default.
+      CF_CONFIGURED: ${CF_CONFIGURED:-0}
+      # Desktop access: the domain the dbg-* gateway hostnames live under. Not a
+      # secret. Empty hides the Connect tools; set it together with the agent's
+      # DBGATE_IMAGE and ACCESS_* values.
+      DESKTOP_ACCESS_HOST_SUFFIX: ${DESKTOP_ACCESS_HOST_SUFFIX:-}
+      # 1 sends the Content-Security-Policy header (enforcing). Anything else sends
+      # it as Report-Only (violations are logged, nothing is blocked).
+      CSP_ENFORCE: ${CSP_ENFORCE:-0}
+      # Peers whose CF-Connecting-IP header is believed, as a comma-separated CIDR
+      # list. Set it to the modulo_web subnet (where Traefik reaches the panel) in .env:
+      #   docker network inspect modulo_web --format '{{json .IPAM.Config}}'
+      # Empty (the default) trusts no header: every client is keyed on Traefik's address,
+      # i.e. one shared bucket. Rate limits still work, but one noisy client limits everyone.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    volumes:
+      # Files owned by 10001, mode 400: db-password, better-auth-secret,
+      # github-client-id, github-client-secret, github-webhook-secret.
+      - /opt/modulo/secrets/panel:/run/secrets:ro
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m
+    pids_limit: 256
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  registry:
+    image: registry:2.8.3
+    restart: unless-stopped
+    networks:
+      modulo_registry: {}
+      # Docker doesn't publish ports for containers whose networks are all internal,
+      # so the loopback port mapping needs this ordinary bridge. It has no other members.
+      modulo_registry_host: {}
+    ports: ["127.0.0.1:5000:5000"] # the one exception to "no published ports"
+    environment:
+      REGISTRY_AUTH: htpasswd
+      REGISTRY_AUTH_HTPASSWD_REALM: modulo
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+      REGISTRY_STORAGE_DELETE_ENABLED: "true" # lets image pruning free registry space
+    volumes:
+      - modulo-registry:/var/lib/registry
+      - /opt/modulo/registry-auth/htpasswd:/auth/htpasswd:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m
+    pids_limit: 128
+
+  # One-shot: makes the socket directory writable by buildkitd's rootless user (uid 1000).
+  buildkit-sock-init:
+    image: alpine:3.23
+    restart: "no"
+    network_mode: none
+    command: ["sh", "-c", "chmod 755 /run/buildkit && chown 1000:1000 /run/buildkit"]
+    volumes:
+      - modulo-buildkit-sock:/run/buildkit
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER] # FOWNER: chmod again once uid 1000 owns it
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 16m
+    pids_limit: 16
+
+  buildkitd:
+    image: moby/buildkit:v0.35.1-rootless
+    restart: unless-stopped
+    # Never on modulo_internal (Postgres, panel). No TCP listener, no published port,
+    # no docker.sock. The only API is the unix socket on the shared volume.
+    networks: [modulo_build, modulo_registry]
+    command:
+      - --addr=unix:///run/buildkit/buildkitd.sock
+      - --config=/etc/buildkit/buildkitd.toml
+      - --oci-worker-no-process-sandbox
+    # Rootless BuildKit in Docker needs the two relaxations below; add no others.
+    # Don't add cap_drop/no-new-privileges here: rootless needs the file
+    # capabilities on newuidmap/newgidmap.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+    volumes:
+      - ./buildkitd.toml:/etc/buildkit/buildkitd.toml:ro
+      - modulo-buildkit:/home/user/.local/share/buildkit
+      - modulo-buildkit-sock:/run/buildkit
+    mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 1024
+    healthcheck:
+      test: ["CMD", "buildctl", "--addr", "unix:///run/buildkit/buildkitd.sock", "debug", "workers"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      buildkit-sock-init:
+        condition: service_completed_successfully
+
+  # One-shot, every `up`. Makes the agent's two volumes usable by uid 10002 and
+  # re-seeds panel.yml from the repo, so the agent can never repoint the panel:
+  #   modulo-traefik-dynamic  root:10002, mode 1775 (sticky). The agent creates and
+  #                          replaces its own route files; it cannot delete or
+  #                          rename root's panel.yml (sticky bit). Files must be 0644
+  #                          so Traefik (no DAC_OVERRIDE) can read them.
+  #   modulo-agent-keys       10002:10002, mode 700 (the agent's secret-box keypair).
+  #   modulo-dbgate-grants    10002:10002, mode 755 (desktop access: gateway grants files; the agent writes, gateways read).
+  #   modulo-snapshots        10002:10002, mode 700 (encrypted pre-release database snapshots; the agent only).
+  #   modulo-garage-meta, modulo-garage-data  10003:10003, mode 700 (Garage's metadata and objects).
+  agent-volumes-init:
+    image: alpine:3.23
+    restart: "no"
+    network_mode: none
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        chown 10002:10002 /keys && chmod 700 /keys
+        chown root:10002 /dynamic && chmod 1775 /dynamic
+        chown 10002:10002 /grants && chmod 755 /grants # desktop access: gateways read subpaths of it as another uid
+        chown 10002:10002 /snapshots && chmod 700 /snapshots
+        chown 10003:10003 /garage-meta /garage-data && chmod 700 /garage-meta /garage-data
+        cp /seed/panel.yml /dynamic/panel.yml.new
+        chown root:root /dynamic/panel.yml.new && chmod 644 /dynamic/panel.yml.new
+        mv -f /dynamic/panel.yml.new /dynamic/panel.yml
+    volumes:
+      - modulo-agent-keys:/keys
+      - modulo-traefik-dynamic:/dynamic
+      - modulo-dbgate-grants:/grants # desktop access
+      - modulo-snapshots:/snapshots
+      - modulo-garage-meta:/garage-meta
+      - modulo-garage-data:/garage-data
+      - ./traefik/dynamic:/seed:ro
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER] # FOWNER: chmod and mv on files root already owns after chown
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 16m
+    pids_limit: 16
+
+  # Crates (S3 buckets). One node, replication factor 1, SQLite metadata.
+  # The image is scratch (the garage binary only, no shell): the healthcheck calls the
+  # binary itself. No published port. Secret files in /opt/modulo/secrets/garage must be
+  # mode 400, owned by 10003 (deploy/setup-garage-secrets.sh), or Garage refuses to start.
+  # The agent applies the single-node layout at start (nothing here does).
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    restart: unless-stopped
+    # modulo_storage only: Traefik reaches 3900 here, the agent reaches 3903 and 3900.
+    # Never on modulo_internal (Postgres, panel).
+    networks: [modulo_storage]
+    user: "10003:10003"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - modulo-garage-meta:/meta
+      - modulo-garage-data:/data
+      - /opt/modulo/secrets/garage:/run/secrets/garage:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m # idle is about 50-100 MB, peak well under 256m
+    cpus: 1.0
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      agent-volumes-init:
+        condition: service_completed_successfully
+
+  agent:
+    image: ghcr.io/ashis05/modulo-agent:${MODULO_TAG:-main}
+    restart: unless-stopped
+    # modulo_build gives the GitHub API and clones; modulo_internal gives Postgres;
+    # modulo_storage gives Garage.
+    networks: [modulo_internal, modulo_build, modulo_registry, modulo_storage]
+    user: "10002:10002"
+    # DOCKER_GID = the host's docker group id (getent group docker | cut -d: -f3);
+    # 1000 = buildkitd's socket group.
+    group_add: ["${DOCKER_GID:?set DOCKER_GID in .env (getent group docker | cut -d: -f3)}", "1000"]
+    stop_grace_period: 40s
+    environment:
+      DATABASE_URL: postgres://modulo@db:5432/modulo?sslmode=disable
+      DATABASE_PASSWORD_FILE: /run/secrets/db-password
+      GITHUB_APP_ID_FILE: /run/secrets/github-app-id
+      GITHUB_APP_PRIVATE_KEY_FILE: /run/secrets/github-app-private-key.pem
+      BUILDKIT_ADDR: unix:///run/buildkit/buildkitd.sock
+      REGISTRY_PUSH_HOST: registry:5000
+      REGISTRY_PULL_HOST: 127.0.0.1:5000
+      REGISTRY_USER: modulo
+      REGISTRY_PASSWORD_FILE: /run/secrets/registry-password
+      PANEL_BASE_URL: https://${MODULO_PANEL_HOST:?set MODULO_PANEL_HOST in .env}
+      RAILPACK_BIN: /usr/local/bin/railpack
+      WORK_DIR: /work
+      # read-only rootfs and no HOME: the BuildKit client wants a docker config dir.
+      DOCKER_CONFIG: /tmp/.docker
+      MAX_BUILDS: "1"
+      # Deploys. The route files and the keypair live on named volumes.
+      TRAEFIK_ROUTES_DIR: /traefik-dynamic
+      KEYS_DIR: /var/lib/modulo
+      TRAEFIK_CONTAINER: modulo-traefik-1 # container_name of the traefik service above
+      MODULO_DB_CONTAINER: modulo-db-1 # the db service's container (system backup runs pg_dump in it)
+      # Names of the Docker objects the agent uses. Each value is the agent's default;
+      # keep each in step with the matching network or volume.
+      CONNECT_NETWORK: modulo_connect # same name as the network below; its subnet is checked too
+      REGISTRY_VOLUME: modulo-registry # the registry garbage collector mounts it
+      BUILDKIT_VOLUME: modulo-buildkit # disk accounting only
+      DBGATE_GRANTS_VOLUME: modulo-dbgate-grants # gateways mount a sub-path of it: agent and gateways move together
+      CONNECTOR_PREFIX: modulo-cf- # Mode 2 connector containers <prefix><8 hex>; a changed prefix replaces them on reconcile
+      APP_CONTAINER_PREFIX: modulo- # app containers <prefix><slug>-<id>
+      TUNNEL_PREFIX: modulo- # Cloudflare tunnels the agent creates <prefix><project>
+      DATABASE_NAME_PREFIX: modulo # new databases: <prefix>-db-<id>, <prefix>-dbdata-<id>
+      DATABASE_ROLE_PREFIX: modulo # new databases: <prefix>_admin, _ro, _rw (and _health)
+      MAX_DEPLOYS: "2"
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      APP_HOST_TEMPLATE: "${APP_HOST_TEMPLATE:-{app}-app.{zone}}"
+      DEPLOY_GRACE: 30s
+      DEPLOY_TIMEOUT: 10m # bound on one deploy or delete_app job (it holds the registry gate)
+      BUILD_TIMEOUT: 15m
+      LOG_LEVEL: info
+      BUILDCACHE_KEEP_GB: "12"
+      # Custom domains. The two token files live in the agent's secrets
+      # folder, which is already mounted whole at /run/secrets (read-only, agent
+      # only), so there is NO new file mount: if the files don't exist yet,
+      # `up` still works and the agent runs with domains reporting "not configured".
+      # The ids are not secret and come from .env next to this file (empty = unset).
+      CF_API_TOKEN_FILE: /run/secrets/cf-api-token
+      CF_TUNNEL_TOKEN_FILE: /run/secrets/cf-tunnel-token # one-off Tunnel Edit token; used only by `modulo-agent tool`
+      CF_ZONE_ID: ${CF_ZONE_ID:-}
+      CF_ACCOUNT_ID: ${CF_ACCOUNT_ID:-}
+      CF_TUNNEL_ID: ${CF_TUNNEL_ID:-}
+      CF_FALLBACK_ORIGIN: ${CF_FALLBACK_ORIGIN:?set CF_FALLBACK_ORIGIN in .env}
+      CONNECTOR_IMAGE: ${CONNECTOR_IMAGE:-} # cloudflared, pinned name@sha256:<digest>; Mode 2 only
+      # Managed databases. Empty disables only that feature. No port, network or service.
+      DBQ_IMAGE: ${DBQ_IMAGE:-} # modulo-dbq (the database browser's one-shot helper), pinned name@sha256:<digest>
+      # Desktop access (optional) through Cloudflare Access. None of these is a secret.
+      DBGATE_IMAGE: ${DBGATE_IMAGE:-} # modulo-dbgate (per-database gateway), pinned name@sha256:<digest>
+      ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:-}
+      ACCESS_AUD: ${ACCESS_AUD:-}
+      DBGATE_HOST_SUFFIX: ${DBGATE_HOST_SUFFIX:-}
+      # Observability. Empty LOKI_URL and PROMETHEUS_URL = off, as before. The agent joins
+      # MONITORING_NETWORK itself at runtime (Docker API), so there is NO network, port or mount here
+      # and `up` works with the monitoring stack down. The panel gets none of these.
+      LOKI_URL: ${LOKI_URL:-}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-}
+      MONITORING_NETWORK: ${MONITORING_NETWORK:-monitoring_monitoring}
+      OBS_SELF_CONTAINER: ${OBS_SELF_CONTAINER:-} # empty = this container's own id
+      # The host="..." label your log shipper puts on every line in Loki. Every query selects on it.
+      OBS_HOST_LABEL: ${OBS_HOST_LABEL:?set OBS_HOST_LABEL in .env (the host label on your Loki streams)}
+      # A soft limit well under mem_limit (512m): the Go runtime collects harder as it nears 200 MiB
+      # instead of growing to the wall and being OOM-killed. It is a goal, not a cap: the caps in the
+      # code (redactor, request limiter, tail rates) are what bound the memory, and the headroom up
+      # to 512m is for what a Go heap limit does not count (stacks, the tmpfs, buffers).
+      GOMEMLIMIT: 200MiB
+      # Crates. The admin token file is in the agent's secrets folder (mounted whole,
+      # above); the same token is in /opt/modulo/secrets/garage for Garage (deploy/setup-garage-secrets.sh).
+      # Set GARAGE_ADMIN_URL empty in .env to disable crates; unset means the default below.
+      GARAGE_ADMIN_URL: ${GARAGE_ADMIN_URL-http://garage:3903}
+      GARAGE_ADMIN_TOKEN_FILE: /run/secrets/garage-admin-token
+      GARAGE_S3_URL: ${GARAGE_S3_URL:-http://garage:3900}
+      GARAGE_DATA_VOLUME: modulo-garage-data # disk accounting only
+      CRATES_FREE_FLOOR_GB: ${CRATES_FREE_FLOOR_GB:-15}
+    volumes:
+      # Files owned by 10002, mode 400: db-password, registry-password,
+      # github-app-id, github-app-private-key.pem (made by deploy/setup-agent-secrets.sh).
+      - /opt/modulo/secrets/agent:/run/secrets:ro
+      - modulo-buildkit-sock:/run/buildkit
+      - modulo-agent-work:/work
+      # railpack downloads mise (large) into /tmp; a tmpfs counts against the memory limit.
+      - modulo-agent-tmp:/tmp
+      # Per-app Traefik route files (read-only for Traefik). Routes come only from the database.
+      - modulo-traefik-dynamic:/traefik-dynamic
+      # The agent's sealed-box keypair (secrets).
+      - modulo-agent-keys:/var/lib/modulo
+      # Desktop access: grants files for the database gateways. Written by the agent only;
+      # each gateway mounts one subpath of this volume read-only.
+      - modulo-dbgate-grants:/var/lib/modulo/dbgate
+      # Encrypted pre-release snapshots (age, to the agent's own key). Mounted into
+      # the agent ONLY: never into a release, dump, restore or any other container. At most
+      # SNAPSHOT_BUDGET_BYTES (default 8 GiB) of ready snapshots, plus one dump being written
+      # (up to SNAPSHOT_MAX_BYTES, default 2 GiB). Mode 700, set by agent-volumes-init.
+      - modulo-snapshots:/var/lib/modulo/snapshots
+      # The agent is the only process with the Docker socket. It runs, health-checks
+      # and removes app containers, and connects Traefik to project networks.
+      - /var/run/docker.sock:/var/run/docker.sock
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # The memory limit allows for the worst case: a redactor at its cap is about 14 MB (25 MB while it is built, one build at a time), the 2 history
+    # requests and 10 tails of the log viewer can each hold one; the worst-case proof (43 KB env of <>&/", 10 reloading tails,
+    # 2 history queries) peaked at about 290 MB.
+    mem_limit: 512m
+    # 1.5 cores. Builds do not run here (buildkitd does the work, the agent only
+    # streams it), so normal use is well under one core: a deploy is Docker API calls, a git
+    # clone and railpack prepare (one thread each), a history request is one thread for at most
+    # 12 s (two at a time, one per user), a live tail takes at most 64 KiB/s of raw log bytes
+    # (redaction costs 0.35 to 0.98 ms per KB: under 0.07 core, a whole 256 KB line 90 to 250 ms). The limit stops a runaway (a noisy app
+    # with Live open, a pathological line) from starving buildkitd, the apps and the database
+    # on a small host, and still leaves a deploy its usual core and a half.
+    cpus: 1.5
+    pids_limit: 256
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      buildkitd:
+        condition: service_started
+      registry:
+        condition: service_started
+      agent-volumes-init:
+        condition: service_completed_successfully
+
+networks:
+  modulo_edge:
+    name: modulo_edge # shared with the cloudflared stack; created by hand (172.28.0.0/16, see README.md), not by this file
+    external: true
+  modulo_web:
+    name: modulo_web
+  modulo_connect:
+    name: modulo_connect # Traefik and the Mode 2 connectors only (agent creates the connectors; never modulo_edge)
+    # Fixed so the host firewall can name it and the agent can check it
+    # (dockerx.ConnectSubnet). Connectors can reach the internet and Traefik, nothing
+    # else. Changing an existing network's subnet needs `docker compose down` first.
+    ipam:
+      config:
+        - subnet: 10.201.0.0/24
+  modulo_internal:
+    name: modulo_internal
+    internal: true
+  modulo_build:
+    name: modulo_build # ordinary bridge with internet: buildkitd and agent only
+    # Fixed so the host firewall (deploy/firewall/) can name it. Project
+    # networks come from 10.200.0.0/16 (one /24 each). Keep both CIDRs in step with
+    # agent/internal/dockerx (BuildSubnet, ProjectPool). Changing an existing
+    # network's subnet needs `docker compose down` first.
+    ipam:
+      config:
+        - subnet: 10.199.0.0/24
+  modulo_registry:
+    name: modulo_registry
+    internal: true
+  modulo_registry_host:
+    name: modulo_registry_host # only for the registry's loopback port mapping
+  modulo_storage:
+    name: modulo_storage # Traefik, Garage and the agent; on no proj_ network
+    internal: true
+
+volumes:
+  modulo-agent-tmp:
+    name: modulo-agent-tmp
+  modulo-db:
+    name: modulo-db
+  modulo-registry:
+    name: modulo-registry
+  modulo-buildkit:
+    name: modulo-buildkit
+  modulo-buildkit-sock:
+    name: modulo-buildkit-sock
+  modulo-agent-work:
+    name: modulo-agent-work
+  modulo-traefik-dynamic:
+    name: modulo-traefik-dynamic
+  modulo-agent-keys:
+    name: modulo-agent-keys
+  modulo-dbgate-grants: # desktop access
+    name: modulo-dbgate-grants
+  modulo-snapshots:
+    name: modulo-snapshots
+  modulo-garage-meta:
+    name: modulo-garage-meta
+  modulo-garage-data:
+    name: modulo-garage-data

@@ -1,0 +1,228 @@
+/* Approvals and connected repos. Opaque, no glass. Names are prefixed chg-. */
+
+/* ---------- the plan ---------- */
+.chg-plan {
+  display: grid;
+  gap: 24px;
+  margin-top: 16px;
+}
+.chg-group h3 {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chg-count {
+  color: var(--fg-3);
+  font-weight: 400;
+}
+.chg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.chg-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-1);
+  border-left: 2px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--bg-1);
+}
+.chg-item.problem {
+  border-left-color: var(--bad);
+  background: color-mix(in oklab, var(--bad) 6%, var(--bg-1));
+}
+.chg-item.change {
+  border-left-color: var(--accent);
+}
+.chg-item.deploy {
+  border-left-color: var(--ok);
+}
+.chg-ico {
+  color: var(--fg-3);
+  padding-top: 1px;
+}
+.chg-item.problem .chg-ico {
+  color: var(--bad);
+}
+.chg-body {
+  min-width: 0;
+}
+.chg-title {
+  font-size: 14px;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chg-detail {
+  margin: 4px 0 0;
+  color: var(--fg-3);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.chg-detail.bad {
+  color: var(--bad);
+}
+.chg-fields {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 6px;
+}
+.chg-field {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr);
+  gap: 12px;
+  font-size: 12.5px;
+}
+.chg-field dt {
+  color: var(--fg-3);
+}
+.chg-field dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.chg-from {
+  color: var(--fg-3);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--bad) 60%, transparent);
+}
+.chg-arrow {
+  margin: 0 8px;
+  color: var(--fg-3);
+}
+.chg-to {
+  color: var(--fg-1);
+}
+
+/* ---------- removal choice ---------- */
+.chg-rm {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.chg-rm legend {
+  padding: 0 6px;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+.chg-opt {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.chg-opt input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+.chg-opt span {
+  display: grid;
+  gap: 2px;
+}
+.chg-opt input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.chg-rm:disabled {
+  opacity: 0.7;
+}
+
+/* ---------- request page ---------- */
+.chg-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.chg-msg {
+  overflow-wrap: anywhere;
+}
+.chg-who .chg-name {
+  color: var(--fg-1);
+}
+.chg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-1);
+}
+.chg-bar .ap-sm {
+  margin-right: auto;
+}
+.chg-row-link {
+  color: inherit;
+  text-decoration: none;
+}
+.chg-row-link:hover,
+.chg-row-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* ---------- connected repo ---------- */
+.chg-src {
+  display: grid;
+  gap: 12px;
+}
+.chg-src .ap-label {
+  margin-bottom: 8px;
+}
+.chg-problems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.chg-problems li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.chg-line {
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ---------- managed by file ---------- */
+.chg-managed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg-3);
+  font: 400 12px var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .chg-field {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chg-item {
+    transition: none;
+  }
+}

@@ -1,0 +1,103 @@
+/* modulo motion tokens.
+   Animate transform and opacity only. Springs are paired with the stated duration. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* house easing: entrances, hovers */
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1); /* wipes, bar fills, layout slides */
+  --ease-draw: cubic-bezier(0.55, 0, 0.3, 1); /* stroke and line draws */
+  --d-press: 120ms;
+  --d-fast: 200ms;
+  --d-base: 320ms;
+  --d-slow: 550ms;
+  --d-reveal: 900ms;
+  --spring-smooth: linear(
+    0,
+    0.077,
+    0.233,
+    0.398,
+    0.545,
+    0.666,
+    0.759,
+    0.829,
+    0.88,
+    0.916,
+    0.942,
+    0.96,
+    0.973,
+    0.982,
+    0.988,
+    0.992,
+    0.994,
+    0.996,
+    0.998,
+    0.998,
+    0.999,
+    0.999,
+    1
+  );
+  --spring-snappy: linear(
+    0,
+    0.081,
+    0.249,
+    0.433,
+    0.599,
+    0.733,
+    0.832,
+    0.902,
+    0.948,
+    0.977,
+    0.993,
+    1.002,
+    1.005,
+    1.006,
+    1.006,
+    1.005,
+    1.004,
+    1.003,
+    1.002,
+    1.001,
+    1.001,
+    1,
+    1
+  );
+  --spring-bouncy: linear(
+    0,
+    0.084,
+    0.267,
+    0.475,
+    0.664,
+    0.815,
+    0.922,
+    0.991,
+    1.028,
+    1.044,
+    1.045,
+    1.039,
+    1.03,
+    1.021,
+    1.013,
+    1.006,
+    1.002,
+    1,
+    0.998,
+    0.998,
+    0.998,
+    0.998,
+    1
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-r] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}

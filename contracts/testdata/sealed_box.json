@@ -1,0 +1,7 @@
+{
+  "note": "Sealed by the panel's libsodium (crypto_box_seal) for a TEST key that is used nowhere else.",
+  "publicKeyHex": "4a3807d064d077181cc070989e76891d20dca5559548dc2c77c1a50273882b38",
+  "privateKeyHex": "77788f1a0cea001a2631dae5d05dbd062008d5b30f50b9e29beb2a7822289004",
+  "plaintext": "s3cr3t-Value with spaces, = and unicode: héllo ✓",
+  "sealedBase64": "kaoBg4+PM4vf+e4Ij7U2KQDiWI06ZLEsWItOTV7l1WnXIivDGF4VdjpCOsxp6bo2HzwOlWoSC/tnqOdBmSuBdcykNc6aQbSN4FbHMRd765/KORv+mY/IwnhrJ3dUyIZaDniD"
+}

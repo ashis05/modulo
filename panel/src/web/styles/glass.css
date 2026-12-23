@@ -1,0 +1,104 @@
+/* modulo glass. The only file that may use backdrop-filter (tests/glass-rules.test.ts).
+   Rules: at most 3 blurred layers on screen; never nest glass; never on logs, tables,
+   console, grids or metrics; content stays opaque.
+   Blur radii are 22 / 16 / 24.
+   On screen at once: the navbar, one sidebar, one open menu = 3. Dialogs, toasts and tooltips are solid. */
+.glass-nav {
+  background: var(--nav-bg);
+  border: 1px solid var(--nav-bd);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--hi),
+    inset 0 -1px 0 var(--hi-lo),
+    0 12px 36px -12px var(--shd-nav);
+}
+.glass-side {
+  background: var(--side-bg);
+  border: 1px solid var(--side-bd);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 var(--hi-soft),
+    0 24px 60px -24px var(--shd-pop);
+}
+.glass-pop,
+.menu {
+  background: var(--pop-bg);
+  border: 1px solid var(--pop-bd);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--hi-soft),
+    0 24px 60px -20px var(--shd-pop);
+}
+/* Side sheet header (SideSheet.tsx): the third layer with the navbar and sidebar. The scrim hides
+   menus while it is open, so it never makes a fourth. The sheet body stays opaque. */
+.sheet-head {
+  background: var(--pop-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-nav,
+  .glass-side,
+  .glass-pop,
+  .sheet-head,
+  .menu {
+    background: var(--bg-3);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass-nav,
+  .glass-side,
+  .glass-pop,
+  .sheet-head,
+  .menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--bg-3);
+    border-color: var(--line-2);
+  }
+}
+
+/* Calm backdrop so glass has something to refract. Opt in with <body class="has-backdrop">
+   (the shell turns it on while it is mounted; sign-in and refused stay plain). */
+body.has-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    radial-gradient(360px 420px at 7% 30%, var(--bd-d), transparent 70%),
+    radial-gradient(300px 380px at 12% 88%, var(--bd-a), transparent 72%),
+    linear-gradient(115deg, transparent 0, var(--sweep) 9%, transparent 24%),
+    radial-gradient(900px 600px at 8% 12%, var(--bd-a), transparent 70%),
+    radial-gradient(800px 700px at 92% 88%, var(--bd-b), transparent 70%),
+    radial-gradient(500px 500px at 40% 100%, var(--bd-c), transparent 70%), var(--bg-0);
+  background-size:
+    var(--backdrop-grid-size) var(--backdrop-grid-size),
+    var(--backdrop-grid-size) var(--backdrop-grid-size),
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    auto;
+}
+/* The grain is a file, not a data: URL: img-src has no data:, and ?no-inline keeps Vite from inlining it. */
+body.has-backdrop::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    url("./noise.svg?no-inline"),
+    linear-gradient(135deg, rgb(var(--ink) / 0.05), transparent 38%, rgb(0 0 0 / 0.18));
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+}

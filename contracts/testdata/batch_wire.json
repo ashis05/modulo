@@ -1,0 +1,414 @@
+[
+  {
+    "name": "text cell, integer pk",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"name\" = $1 WHERE \"id\" = $2 AND \"name\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "new",
+            "1",
+            "old"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "name"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "text cell, uuid pk",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"name\" = $1 WHERE \"id\" = $2 AND \"name\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "b",
+            "0b6f4a52-39a2-4a3e-9c3a-5d7c2f0f9d11",
+            "a"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "name"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "bool cell",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"active\" = $1 WHERE \"id\" = $2 AND \"active\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "false",
+            "2",
+            "true"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "active"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "set to NULL",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"note\" = $1 WHERE \"id\" = $2 AND \"note\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            null,
+            "3",
+            "hello"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "note"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "from NULL",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"note\" = $1 WHERE \"id\" = $2 AND \"note\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "hello",
+            "3",
+            null
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "note"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "number cell",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"orders\" SET \"total\" = $1 WHERE \"id\" = $2 AND \"total\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "12.25",
+            "9",
+            "10.50"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "orders",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "total"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "timestamp cell",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"orders\" SET \"placed_at\" = $1 WHERE \"id\" = $2 AND \"placed_at\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "2026-12-02 11:30:00+00",
+            "9",
+            "2026-12-01 10:00:00+00"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "orders",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "placed_at"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "json cell",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"orders\" SET \"meta\" = $1 WHERE \"id\" = $2 AND \"meta\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "{\"a\":2,\"b\":[1,2]}",
+            "9",
+            "{\"a\": 1}"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "orders",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "meta"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "non-public schema and odd names",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"billing\".\"Line Items\" SET \"we\"\"ird\" = $1 WHERE \"item id\" = $2 AND \"we\"\"ird\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "y",
+            "4",
+            "x"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "billing",
+        "table": "Line Items",
+        "primary_key": [
+          "item id"
+        ],
+        "write_columns": [
+          "we\"ird"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "composite pk",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"member\" SET \"role\" = $1 WHERE \"org\" = $2 AND \"user\" = $3 AND \"role\"::text IS NOT DISTINCT FROM $4::text",
+          "params": [
+            "admin",
+            "1",
+            "2",
+            "dev"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "member",
+        "primary_key": [
+          "org",
+          "user"
+        ],
+        "write_columns": [
+          "role"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "insert",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "INSERT INTO \"public\".\"users\" (\"name\", \"note\") VALUES ($1, $2)",
+          "params": [
+            "Ann",
+            null
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "name",
+          "note"
+        ]
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "insert with defaults only",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "INSERT INTO \"public\".\"users\" DEFAULT VALUES",
+          "params": [],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": []
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "delete",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "DELETE FROM \"public\".\"users\" WHERE \"id\" = $1",
+          "params": [
+            "7"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": []
+      },
+      "confirm": "simple"
+    }
+  },
+  {
+    "name": "mixed batch",
+    "input": {
+      "op": "pg.exec",
+      "result_key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "batch": [
+        {
+          "sql": "UPDATE \"public\".\"users\" SET \"name\" = $1 WHERE \"id\" = $2 AND \"name\"::text IS NOT DISTINCT FROM $3::text",
+          "params": [
+            "b",
+            "1",
+            "a"
+          ],
+          "expected_rows": 1
+        },
+        {
+          "sql": "INSERT INTO \"public\".\"users\" (\"name\") VALUES ($1)",
+          "params": [
+            "C"
+          ],
+          "expected_rows": 1
+        },
+        {
+          "sql": "DELETE FROM \"public\".\"users\" WHERE \"id\" = $1",
+          "params": [
+            "7"
+          ],
+          "expected_rows": 1
+        }
+      ],
+      "check": {
+        "schema": "public",
+        "table": "users",
+        "primary_key": [
+          "id"
+        ],
+        "write_columns": [
+          "name"
+        ]
+      },
+      "confirm": "simple"
+    }
+  }
+]

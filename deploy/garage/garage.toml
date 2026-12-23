@@ -1,0 +1,37 @@
+# Garage (crates). One node, replication factor 1, SQLite metadata.
+# Mounted read-only at /etc/garage.toml. There is no shell in the image.
+#
+# Single node means no redundancy and crates are not backed up: a dead disk is lost data.
+# The cluster layout is applied by the agent at start through the admin API.
+
+metadata_dir = "/meta"
+data_dir = "/data"
+# SQLite survives an unclean power-off better than LMDB.
+db_engine = "sqlite"
+# Snapshot the metadata every 6 hours, keep the last 2 (under /meta/snapshots).
+metadata_auto_snapshot_interval = "6h"
+
+replication_factor = 1
+
+# Nothing outside the container needs RPC (single node). The public address is
+# only here to silence the autodetect warning.
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+# Secret files must be mode 0400 or 0600 and owned by uid 10003, or Garage
+# refuses to start. Never set allow_world_readable_secrets.
+rpc_secret_file = "/run/secrets/garage/rpc-secret"
+
+[s3_api]
+# Path-style only: no root_domain.
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+
+[admin]
+# Reached by the agent on modulo_storage (which Traefik also joins). No Traefik router
+# points at 3903, and the port is token-protected.
+api_bind_addr = "0.0.0.0:3903"
+admin_token_file = "/run/secrets/garage/admin-token"
+metrics_token_file = "/run/secrets/garage/metrics-token"
+# Without a metrics token Garage serves /metrics to anyone who can reach 3903, so one is
+# set; it is its own token (setup-garage-secrets.sh), not the admin token. No [k2v_api] or [s3_web] sections: K2V and website mode
+# are not used.

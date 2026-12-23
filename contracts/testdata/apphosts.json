@@ -1,0 +1,45 @@
+{
+  "zone": "platform.test",
+  "hosts": [
+    { "template": "{app}-app.{zone}", "slug": "blog", "host": "blog-app.platform.test" },
+    { "template": "{app}-app.{zone}", "slug": "modulo", "host": "modulo-app.platform.test" },
+    { "template": "{app}.{zone}", "slug": "blog", "host": "blog.platform.test" },
+    { "template": "app-{app}.{zone}", "slug": "blog", "host": "app-blog.platform.test" },
+    { "template": "x{app}y.{zone}", "slug": "a-b", "host": "xa-by.platform.test" }
+  ],
+  "inverse": [
+    { "template": "{app}-app.{zone}", "host": "blog-app.platform.test", "slug": "blog" },
+    { "template": "{app}-app.{zone}", "host": "foo-app-app.platform.test", "slug": "foo-app" },
+    { "template": "{app}-app.{zone}", "host": "blog.platform.test", "slug": "" },
+    { "template": "{app}-app.{zone}", "host": "-app.platform.test", "slug": "" },
+    { "template": "{app}-app.{zone}", "host": "blog-app.other.com", "slug": "" },
+    { "template": "{app}-app.{zone}", "host": "x.blog-app.platform.test", "slug": "" },
+    { "template": "{app}.{zone}", "host": "blog.platform.test", "slug": "blog" },
+    { "template": "app-{app}.{zone}", "host": "app-blog.platform.test", "slug": "blog" }
+  ],
+  "validTemplates": [
+    "{app}-app.{zone}",
+    "{app}.{zone}",
+    "app-{app}.{zone}",
+    "x{app}y.{zone}",
+    "{app}-1234567890123456789012.{zone}"
+  ],
+  "badTemplates": [
+    "",
+    "{app}.{zone}.{zone}",
+    "{app}-app.example.com",
+    "{app}-app.{zone}x",
+    "{app}{app}.{zone}",
+    "{zone}",
+    "app.{zone}",
+    "{app}.apps.{zone}",
+    "{app}_app.{zone}",
+    "{app}-App.{zone}",
+    "-{app}.{zone}",
+    "{app}-.{zone}",
+    "a--{app}.{zone}",
+    "{app}-12345678901234567890123.{zone}",
+    "{app}-app{zone}",
+    "{app} -app.{zone}"
+  ]
+}

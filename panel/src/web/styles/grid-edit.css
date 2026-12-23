@@ -1,0 +1,170 @@
+/* Editing in the Tables grid. Every mark has a shape as well as a colour:
+   an edited cell gets a corner triangle, a new row a "+", a deleted row a line through its
+   text and a "x", a failed row a "!". Solid colours only (this is data, never glass). */
+
+.gs .sx td.ed {
+  background: color-mix(in oklab, var(--warn) 12%, var(--bg-1));
+}
+.gs .sx td.ed::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 9px 9px 0;
+  border-color: transparent var(--warn) transparent transparent;
+}
+.gs .sx tr.nw td {
+  background: color-mix(in oklab, var(--ok) 10%, var(--bg-1));
+}
+.gs .sx tr.nw td.rn {
+  color: var(--ok);
+  font-weight: 600;
+}
+.gs .sx tr.del td {
+  text-decoration: line-through;
+  color: var(--muted);
+  background: color-mix(in oklab, var(--bad) 10%, var(--bg-1));
+}
+.gs .sx tr.del td.rn {
+  color: var(--bad);
+  text-decoration: none;
+}
+.gs .sx tr.del td.rn::after {
+  content: " \00d7";
+}
+.gs .sx tr.bad td {
+  box-shadow: inset 0 -2px 0 var(--bad);
+}
+.gs .sx tr.bad td.rn {
+  color: var(--bad);
+}
+.gs .sx tr.bad td.rn::after {
+  content: " !";
+  font-weight: 700;
+}
+
+/* the editor sits in its cell; a textarea may grow past it */
+.gs .sx td.ed-open {
+  overflow: visible;
+  padding: 0;
+  z-index: 6;
+  background: var(--bg-0);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ce {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+.ce[data-kind="textarea"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 260px;
+  width: max(100%, 260px);
+  height: auto;
+  align-items: flex-start;
+  padding: 4px;
+  background: var(--bg-0);
+  border: 2px solid var(--accent);
+  border-radius: var(--r-ctl);
+  box-shadow: 0 12px 30px -10px #000;
+}
+.ce-in {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--fs-mono) var(--font-mono);
+  outline: none;
+}
+.ce-area {
+  height: auto;
+  padding: 6px 8px;
+  resize: vertical;
+  white-space: pre;
+}
+.ce-null {
+  flex: none;
+  margin-right: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  color: var(--muted);
+  font: 500 10.5px var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.ce-null:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* the pending-changes bar */
+.gs .pend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: 8px 14px;
+  border-top: 1px solid var(--line-2);
+  background: color-mix(in oklab, var(--warn) 9%, var(--bg-2));
+  flex: none;
+}
+.gs .pend-n {
+  font: 400 13px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.gs .pend-n b {
+  font-weight: 600;
+}
+.gs .pend-sub {
+  color: var(--muted);
+}
+.gs .pend-over {
+  color: var(--bad);
+  font-size: 12.5px;
+}
+.gs .pend-acts {
+  display: flex;
+  gap: var(--s-2);
+}
+
+/* the review dialog */
+.rv-sum {
+  font-weight: 500;
+}
+.rv-sql {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-card);
+  background: var(--bg-0);
+}
+.rv-sql li {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line-1);
+}
+.rv-sql li:last-child {
+  border-bottom: 0;
+}
+.rv-sql code {
+  font: 400 var(--fs-mono) var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+}
+.rv-note {
+  font-size: 12.5px;
+}

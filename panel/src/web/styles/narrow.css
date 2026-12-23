@@ -1,0 +1,35 @@
+/* Laptop-only notice. Linked from index.html, not imported by the app, so it works with no
+   JavaScript and covers every route. Fallback values: the tokens may not be loaded yet. */
+#narrow {
+  display: none;
+}
+@media (max-width: 1023.98px) {
+  body > :not(#narrow) {
+    display: none !important;
+  }
+  #narrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 100vh;
+    padding: 24px;
+    text-align: center;
+    box-sizing: border-box;
+    background: var(--bg-0, #0b0c0e);
+    color: var(--fg-1, #f1f4f6);
+    font: 14px / 1.5 var(--font-ui, "Geist", ui-sans-serif, system-ui, sans-serif);
+  }
+  #narrow h1 {
+    margin: 8px 0 0;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  #narrow p {
+    margin: 0;
+    max-width: 32ch;
+    color: var(--fg-2, #c4c8cb);
+  }
+}

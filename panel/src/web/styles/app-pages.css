@@ -1,0 +1,976 @@
+/* App pages: overview, deployments, build and deploy logs, environment, domains,
+   settings. Written with the design tokens. Content is opaque, never blurred (tests/app-pages-ui.test.ts checks).
+   Names are prefixed ap- so nothing here leaks into the components.css classes.
+   Dynamic values (widths, offsets) are set through the CSSOM in refs, never as style="". */
+
+/* ---------- entrance: page blocks rise in, staggered ---------- */
+.ap-i1 {
+  --i: 1;
+}
+.ap-i2 {
+  --i: 2;
+}
+.ap-i3 {
+  --i: 3;
+}
+
+/* ---------- atoms ---------- */
+.ap-sm {
+  color: var(--fg-3);
+  font: 400 12px var(--font-mono);
+}
+.ap-mono {
+  font-family: var(--font-mono);
+}
+.ap-num {
+  font-variant-numeric: tabular-nums;
+}
+.ap-link {
+  border-bottom: 1px solid var(--line-2);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--d-fast);
+}
+.ap-link:hover {
+  border-color: var(--fg-1);
+}
+.ap-mute {
+  color: var(--fg-3);
+}
+.ap-err {
+  color: var(--bad);
+  font-size: 13px;
+}
+.ap-label {
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.ap-note {
+  color: var(--fg-3);
+  font: 400 12px / 1.5 var(--font-mono);
+  margin-top: 12px;
+  max-width: 72ch;
+}
+.ap-stack {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+/* status text inside page chrome: mono 12.5, the shape (from components.css .st) stays */
+.ph .st,
+.ap-card .st,
+.ap-panel .st,
+.ap-t .st {
+  font: 500 12.5px var(--font-mono);
+  color: var(--fg-2);
+}
+.ph .st.pill {
+  height: auto;
+  padding: 0;
+  background: none;
+}
+
+/* ---------- cards and grids ---------- */
+.ap-card {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-2);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  padding: 16px 20px;
+  min-width: 0;
+}
+.ap-card .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ap-card.flat {
+  background: var(--bg-1);
+}
+.ap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.ap-grid.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+.ap-grid + .ap-grid,
+.ap-card + .ap-grid,
+.ap-grid + .ap-card,
+.ap-card + .ap-card {
+  margin-top: 12px;
+}
+.ap-big {
+  font: 350 28px / 1 var(--font-ui);
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.ap-big small {
+  font-size: 14px;
+  color: var(--fg-3);
+}
+.ap-kv {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: baseline;
+  margin: 12px 0 0;
+}
+.ap-kv dt {
+  color: var(--fg-3);
+  font: 400 12px var(--font-mono);
+}
+.ap-kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ap-dep {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.ap-dep .sha {
+  font: 400 15px var(--font-mono);
+}
+.ap-dep .msg {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.ap-dep-foot {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-1);
+}
+.ap-chip {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font: 500 11.5px var(--font-mono);
+  color: var(--fg-2);
+}
+.ap-chip.on {
+  background: var(--pill);
+  color: var(--fg-1);
+  border-color: transparent;
+}
+
+/* stat cards (CPU, memory, network): opaque, number plus a sparkline */
+.ap-stat {
+  display: block;
+  background: var(--bg-2);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  padding: 16px 20px;
+  transition:
+    border-color var(--d-fast),
+    background var(--d-fast),
+    transform var(--d-press);
+}
+a.obs-statlink:hover .ap-stat {
+  border-color: var(--line-2);
+  background: var(--card-hover);
+}
+a.obs-statlink:active .ap-stat {
+  transform: scale(0.99);
+}
+.ap-stat .spark {
+  height: 40px;
+  margin-top: 10px;
+}
+.ap-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ap-stats.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* ---------- list panel and table ---------- */
+.ap-panel {
+  background: var(--bg-1);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ap-panel-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 20px 8px;
+}
+.ap-t {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ap-t th {
+  text-align: left;
+  padding: 9px 20px;
+  background: var(--bg-2);
+  color: var(--fg-3);
+  font: 500 11.5px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line-2);
+  white-space: nowrap;
+}
+.ap-t td {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-1);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.ap-t tbody tr {
+  transition: background var(--d-fast);
+}
+.ap-t tbody tr:hover {
+  background: rgb(var(--ink) / 0.03);
+}
+/* A whole row that opens something: one real link per row whose ::after covers the row, so
+   click, middle-click, cmd-click and Enter all work. Other links and buttons sit above it. */
+.ap-t tbody tr.row-go {
+  position: relative;
+  cursor: pointer;
+}
+.ap-t .row-link {
+  color: inherit;
+  text-decoration: none;
+}
+.ap-t .row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ap-t .row-link:focus-visible {
+  outline: none;
+}
+.ap-t tbody tr.row-go:has(.row-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ap-t tr.row-go td a:not(.row-link),
+.ap-t tr.row-go td button,
+.ap-t tr.row-go td .row-above {
+  position: relative;
+  z-index: 1;
+}
+.ap-t tr:last-child td {
+  border-bottom: 0;
+}
+.ap-t .r {
+  text-align: right;
+}
+.ap-t .sha {
+  font: 400 12.5px var(--font-mono);
+  color: var(--fg-2);
+}
+.ap-t td.grow {
+  width: 100%;
+  white-space: normal;
+}
+.ap-t td.trunc {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-t td.key {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ap-t .acts {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.ap-t .sm {
+  color: var(--fg-3);
+  font: 400 12px var(--font-mono);
+}
+.ap-sk {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+.ap-sk.block {
+  display: block;
+  width: 100%;
+  height: 240px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-sk {
+    animation: ap-pulse 1.4s ease-in-out infinite;
+  }
+}
+@keyframes ap-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- banner: accent rule on the left, warn variant ---------- */
+.ap-ban {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-2);
+  border-left: 2px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg-2);
+  margin-bottom: 12px;
+  animation: rise var(--d-base) var(--ease-out) both;
+}
+.ap-ban.warn {
+  border-left-color: var(--warn);
+}
+.ap-ban.bad {
+  border-left-color: var(--bad);
+}
+.ap-ban > div:first-child {
+  min-width: 0;
+}
+.ap-ban .acts {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+/* ---------- segmented control (builder choice); the log mode and metric range switches are .obs-seg in obs.css ---------- */
+.ap-seg {
+  display: inline-flex;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  background: var(--bg-1);
+}
+
+/* ---------- build and deploy log: opaque, mono, on --bg-0 ---------- */
+.ap-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.ap-inp {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-1);
+  padding: 0 12px;
+  color: var(--fg-1);
+  font: 400 13px var(--font-mono);
+  min-width: 0;
+  flex: 1;
+  max-width: 320px;
+  transition: border-color var(--d-fast);
+}
+.ap-inp:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.ap-inp:focus-visible {
+  box-shadow: var(--focus);
+}
+.ap-logwrap {
+  position: relative;
+}
+.ap-log {
+  background: var(--bg-0);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  height: min(560px, calc(100vh - 290px));
+  min-height: 300px;
+  overflow: auto;
+  padding: 10px 0;
+  font: 400 12.5px / 1.65 var(--font-mono);
+  color: var(--fg-2);
+}
+.ap-log:focus-visible {
+  box-shadow: var(--focus);
+}
+.ap-ll {
+  display: grid;
+  grid-template-columns: 54px 78px 1fr;
+  gap: 0 10px;
+  padding: 0 16px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ap-ll:hover {
+  background: rgb(var(--ink) / 0.04);
+}
+.ap-ll .n {
+  color: var(--fg-3);
+  text-align: right;
+  opacity: 0.6;
+  user-select: none;
+}
+.ap-ll .ts {
+  color: var(--fg-3);
+  white-space: nowrap;
+  user-select: none;
+}
+.ap-ll .m {
+  color: var(--fg-1);
+}
+.ap-ll.mark {
+  display: block;
+  color: var(--fg-3);
+  text-align: center;
+}
+/* A folded step of the log (the release command): the header line is the summary. */
+.ap-fold {
+  margin: 4px 0;
+  border-block: 1px solid var(--line-1);
+  background: rgb(var(--ink) / 0.02);
+}
+.ap-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--fg-2);
+}
+.ap-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ap-fold > summary::before {
+  content: "▾ ";
+}
+.ap-fold:not([open]) > summary::before {
+  content: "▸ ";
+}
+.ap-fold > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.ap-fold-n {
+  color: var(--fg-3);
+}
+.ap-ll.cursor::after {
+  content: "▍";
+  color: var(--accent);
+  grid-column: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-ll.cursor::after {
+    animation: ap-blink 1s steps(2) infinite;
+  }
+}
+@keyframes ap-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ap-follow {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fg-1);
+  color: var(--fg-inv);
+  font: 500 12.5px var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+  pointer-events: none;
+  transition:
+    opacity var(--d-fast),
+    transform 0.5s var(--spring-snappy);
+}
+.ap-follow.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.ap-follow .ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- env ---------- */
+.ap-mask {
+  letter-spacing: 2px;
+  color: var(--fg-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ap-mask .ico {
+  width: 14px;
+  height: 14px;
+}
+.ap-mask .sm {
+  letter-spacing: 0;
+  font: 400 12px var(--font-mono);
+}
+.ap-h3 {
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  margin: 24px 0 8px;
+}
+.ap-empty {
+  padding: 28px 20px;
+  color: var(--fg-3);
+  text-align: center;
+  font-size: 13px;
+}
+.ap-empty b {
+  display: block;
+  color: var(--fg-1);
+  font: 500 15px var(--font-ui);
+  margin-bottom: 4px;
+}
+.ap-ta {
+  width: 100%;
+  min-height: 72px;
+  box-sizing: border-box;
+  resize: vertical;
+  background: var(--bg-1);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--fg-1);
+  font: 400 13px / 1.6 var(--font-mono);
+}
+.ap-ta:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.ap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- domains and dns records ---------- */
+.ap-copy {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.ap-copy .v {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-0);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font: 400 12.5px var(--font-mono);
+  overflow: auto;
+  white-space: nowrap;
+}
+.ap-copy button {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+  transition:
+    background var(--d-fast),
+    color var(--d-fast),
+    transform var(--d-press);
+}
+.ap-copy button:hover {
+  background: rgb(var(--ink) / 0.08);
+  color: var(--fg-1);
+}
+.ap-copy button:active {
+  transform: scale(0.96);
+}
+.ap-copy button.done {
+  color: var(--ok);
+}
+.ap-dns {
+  margin-top: 12px;
+}
+.ap-dns .ap-t td,
+.ap-dns .ap-t th {
+  padding-left: 20px;
+}
+.ap-dns-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.ap-dns-foot > span {
+  flex: 1;
+  min-width: 220px;
+}
+.ap-form {
+  max-width: 640px;
+  margin-top: 12px;
+  display: grid;
+  gap: 16px;
+}
+.ap-radio {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ap-radio.off {
+  color: var(--fg-3);
+}
+.ap-radio-hint {
+  margin: -2px 0 2px 24px;
+}
+.ap-select {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-1);
+  color: var(--fg-1);
+  padding: 0 12px;
+  font: 400 13px var(--font-mono);
+  max-width: 320px;
+}
+.ap-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- settings: two-column sections ---------- */
+.ap-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
+  gap: var(--s-8);
+  padding: var(--s-5) var(--s-6);
+  margin-bottom: var(--s-3);
+  background: var(--bg-2);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+}
+.ap-sec h2 {
+  font: 500 16px var(--font-ui);
+  letter-spacing: -0.01em;
+}
+.ap-sec .desc {
+  color: var(--fg-3);
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ap-sec.danger {
+  border-color: color-mix(in srgb, var(--bad) 38%, transparent);
+}
+.ap-sec.danger h2 {
+  color: var(--bad);
+}
+.ap-sec .field {
+  margin-bottom: var(--s-4);
+}
+.ap-sec .field:last-child {
+  margin-bottom: 0;
+}
+.ap-sec .ap-two {
+  margin-bottom: var(--s-4);
+}
+.ap-sec .ap-two .field {
+  margin-bottom: 0;
+}
+.ap-sec .field.err .hint,
+.ap-sec .field .hint.err {
+  color: var(--bad);
+}
+.ap-sec .input.locked {
+  color: var(--fg-2);
+}
+.ap-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+.ap-trow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line-1);
+}
+.ap-trow:last-child {
+  border-bottom: 0;
+}
+.ap-trow b {
+  font-weight: 500;
+  display: block;
+}
+.ap-trow .ap-sm {
+  display: block;
+  margin-top: 2px;
+}
+.ap-tgl {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  transition:
+    background var(--d-fast),
+    border-color var(--d-fast);
+}
+.ap-tgl::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fg-2);
+  transition:
+    transform 0.5s var(--spring-snappy),
+    background var(--d-fast);
+}
+.ap-tgl[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ap-tgl[aria-checked="true"]::after {
+  transform: translateX(16px);
+  background: #08121f;
+}
+.ap-ro {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  font-size: 13px;
+  padding-top: var(--s-4);
+  margin: var(--s-4) 0 0;
+  border-top: 1px solid var(--line-1);
+}
+.ap-ro dt {
+  color: var(--fg-3);
+  font: 400 12px var(--font-mono);
+}
+.ap-ro dd {
+  margin: 0;
+  font: 400 12.5px var(--font-mono);
+}
+.ap-sf {
+  display: flex;
+  gap: var(--s-2);
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-1);
+}
+.ap-dz {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line-1);
+}
+.ap-dz:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.ap-dz:first-child {
+  padding-top: 0;
+}
+.ap-dz b {
+  font-weight: 500;
+}
+.ap-dz .ap-sm {
+  display: block;
+  margin-top: 2px;
+}
+.ap-dlg-hold {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 900px) {
+  .ap-sec {
+    grid-template-columns: 1fr;
+    gap: var(--s-4);
+  }
+  .ap-stats.four {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* detail pages: spacing under the facts card */
+.ap-kv-flush {
+  margin-top: 0;
+}
+.ap-after-card {
+  margin-top: 12px;
+}
+
+/* env dialogs and hints */
+.ap-form-stack {
+  display: grid;
+  gap: 14px;
+}
+.env-hint {
+  flex: 1;
+  min-width: 240px;
+}
+.env-hint-b {
+  margin: 0 0 10px;
+}
+.ap-linked {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line-1);
+  font-size: 13px;
+}
+.ap-linked:last-child {
+  border-bottom: 0;
+}
+
+/* domains */
+.ap-fs .field > span:first-child {
+  font: 500 11.5px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+  margin-bottom: 6px;
+}
+.ap-fs .field {
+  gap: 0;
+}
+.ap-fs .field .hint {
+  font: 400 12px / 1.5 var(--font-mono);
+  margin-top: 6px;
+}
+.ap-fs .input {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-1);
+  padding: 0 12px;
+  font: 400 13px var(--font-mono);
+}
+.ap-fs .input.error {
+  border-color: var(--bad);
+}
+.ap-fs .input:focus-within {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.ap-fs .input input {
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--fg-1);
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+}
+.ap-legend {
+  margin-bottom: 6px;
+}
+.ap-sf-flat {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.ap-dns-h {
+  font: 500 14px var(--font-ui);
+}
+.ap-dns-body {
+  margin-top: 12px;
+}
+.ap-dns-gap {
+  margin-top: 14px;
+}
+.ap-dns-body .ap-panel {
+  border-radius: 6px;
+}
+.ap-dns-body .ap-ban {
+  margin-bottom: 0;
+}
+
+/* settings */
+.ap-sf-form {
+  margin: 0 0 var(--s-3);
+  padding-top: 0;
+  border-top: 0;
+}
+.ap-err-grow {
+  flex: 1;
+  margin: 0;
+}
+.ap-gap-b {
+  margin: 0 0 12px;
+}
+
+/* Builds list: at the narrowest supported width the duration column makes way for the Stop button. */
+@media (max-width: 1180px) {
+  .ap-t .hide-narrow {
+    display: none;
+  }
+}
+
+/* ---------- migrations page ---------- */
+.ap-cmd {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-1);
+  border-radius: 6px;
+  font: 400 12.5px / 1.6 var(--font-mono);
+  color: var(--fg-1);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.ap-sec-body {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.ap-runlog {
+  padding: var(--s-3);
+}

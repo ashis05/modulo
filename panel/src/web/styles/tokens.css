@@ -1,0 +1,138 @@
+/* =====================================================================
+   modulo design tokens, carbon-blue.
+   Dark only. Fonts: Geist and Geist Mono (OFL), self-hosted in ../fonts.
+   Old token names are kept as aliases.
+   ===================================================================== */
+
+@font-face { font-family: "Geist"; src: url(../fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url(../fonts/geist-mono.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Surfaces ---- */
+  --bg-0: #0b0c0e;   /* page canvas, wells */
+  --bg-1: #141517;   /* cards, tables, logs */
+  --bg-2: #1e1f21;  /* raised: hover, selected row, table head */
+  --bg-3: #2b2d2f;  /* popover fallback, toggles */
+  --ink: 241 244 246;
+  --line-1: rgb(241 244 246 / 0.10);  /* hairlines */
+  --line-2: rgb(241 244 246 / 0.22);  /* input borders, hover */
+
+  /* ---- Text (body text >= 4.5:1 on --bg-1 and --bg-2) ---- */
+  --fg-1: #f1f4f6;
+  --fg-2: #c4c8cb;
+  --fg-3: #9ea2a6;
+  --fg-inv: #141517;
+
+  /* ---- Accent: the one colour. Never means a status. ---- */
+  --accent: #62aaff;
+  --accent-hover: color-mix(in oklab, var(--accent) 88%, white);
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
+  --pill: rgb(98 170 255 / 0.12);
+  --sel: rgb(98 170 255 / 0.28);
+
+  /* ---- Status: always paired with a shape and a text label.
+     ready dot, building half ring (pulses), failed cross, queued dashed ring, cancelled dash ---- */
+  --ok:   oklch(77% 0.11 165);
+  --warn: oklch(83% 0.115 85);
+  --bad:  oklch(72% 0.15 25);
+  --ok-soft:   color-mix(in oklab, var(--ok) 14%, transparent);
+  --warn-soft: color-mix(in oklab, var(--warn) 14%, transparent);
+  --bad-soft:  color-mix(in oklab, var(--bad) 14%, transparent);
+
+  /* ---- Short aliases ---- */
+  --bg: var(--bg-0);
+  --surface: var(--bg-1);
+  --raised: var(--bg-2);
+  --well: var(--bg-0);
+  --line: var(--line-1);
+  --text: var(--fg-1);
+  --muted: var(--fg-3);
+  --faint: #86898e;           /* line numbers, placeholders, disabled (decorative) */
+  --brand-cut: #ff5b3a;  /* the vermilion slash in the Modulo mark (#d4351c on light); not a status colour */
+  --accent-ink: var(--bg-1);  /* text on accent */
+  --run: var(--warn);
+  --run-soft: var(--warn-soft);
+  --wait: var(--fg-3);
+  --off: #6d7176;
+  --info: var(--fg-2);        /* neutral notices only */
+
+  /* ---- Type ---- */
+  --font-ui:   "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --fs-label: 11px;    /* mono caps eyebrow, table headers; letter-spacing .08em */
+  --fs-sm:    12.5px;  /* meta, table cells */
+  --fs-mono:  12.5px;  /* SHAs, hostnames, logs */
+  --fs-body:  14px;
+  --fs-h2:    16px;
+  --fs-h1:    22px;
+  --fs-display: 32px;  /* sign-in, empty-state hero only */
+  --lh-body: 1.5;
+  --lh-log: 1.65;
+  --track-head: -0.02em;
+  --track-label: 0.08em;
+  --row: 36px;         /* table row height */
+
+  /* ---- Space (4px grid) ---- */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-12: 48px;
+  --sidebar-w: 212px;
+  --topbar-h: 48px;
+  --content-max: 1280px;
+
+  /* ---- Shape ---- */
+  --r-sm: 4px;     /* tags, kbd */
+  --r-ctl: 8px;    /* buttons, inputs, nav items */
+  --r-card: 6px;  /* cards, tables, log viewer, toasts */
+  --r-dialog: 14px;
+  --r-pill: 999px; /* status pills, queue indicator */
+
+  /* ---- Depth: glass on floating layers only (see glass.css), content is opaque ---- */
+  --nav-bg: rgb(241 244 246 / 0.08);  --nav-bd: rgb(241 244 246 / 0.17);
+  --side-bg: rgb(30 31 33 / 0.62);    --side-bd: rgb(241 244 246 / 0.14);
+  --pop-bg: rgb(43 45 47 / 0.80);     --pop-bd: rgb(241 244 246 / 0.22);
+  --hi: rgb(245 253 255 / 0.15);  --hi-lo: rgb(0 0 0 / 0.14);  --hi-soft: rgb(245 253 255 / 0.10);
+  --shd-nav: rgb(0 0 0 / 0.55);   --shd-pop: rgb(0 0 0 / 0.70);
+  --bd-a: rgb(87 100 118 / 0.38); --bd-b: rgb(65 78 95 / 0.30); --bd-c: rgb(45 57 72 / 0.34);
+  --bd-d: rgb(87 100 118 / 0.30); --sweep: rgb(241 244 246 / 0.07);
+  /* old glass names (used by the `glass` utility and menus) */
+  --glass-bg:   var(--pop-bg);
+  --glass-blur: 24px;
+  --glass-edge: var(--pop-bd);
+  --glass-solid: var(--bg-3);
+  --glass-menu-bg: var(--pop-bg);
+  --menu-max-h: min(360px, calc(100dvh - 24px));
+  --shadow-over: inset 0 1px 0 var(--hi-soft), 0 24px 60px -20px var(--shd-pop);
+  --scrim: rgb(1 2 2 / 0.64);
+  --focus: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent);
+  --card-hover: #18191b;  --th-hover: #212224;
+
+  /* ---- Texture: empty space only (sign-in, refused, empty states) ---- */
+  --grid-line: rgb(241 244 246 / 0.045);
+  --grid-size: 22px;
+  --backdrop-grid-size: 72px; /* the shell backdrop grid (4.5% alpha via --grid-line) */
+  --crosshair: var(--muted);
+
+  /* ---- Motion: new tokens live in motion.css. The old durations are kept too. ---- */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 120ms;   /* hover, press */
+  --t-base: 220ms;   /* menus, fades */
+  --t-moment: 380ms; /* toasts, dialogs, status pop */
+  --stagger: 60ms;   /* page entrance, per block */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-moment: 1ms; --stagger: 0ms; }
+}
+/* ---- Base ---- */
+html { background: var(--bg-0); }
+/* The body stays transparent: html paints --bg-0, and the shell backdrop (glass.css, z-index -2) sits
+   between the two. An opaque body would paint over it and hide the hue, the grid and the grain. */
+body {
+  margin: 0; background: transparent; color: var(--fg-1);
+  font: var(--fs-body)/var(--lh-body) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); color: var(--fg-1); }
+:focus-visible { outline: none; box-shadow: var(--focus); }
