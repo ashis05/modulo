@@ -14,7 +14,7 @@ concurrency:
   group: release-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: false
 
-# Every image is published as ghcr.io/<owner>/modulo-*:<sha> and :main, where
+# Every image is published as ghcr.io/<owner>/modulo/*:<sha> and :main, where
 # <owner> is this repository's owner in lowercase.
 jobs:
   images:
@@ -32,20 +32,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: modulo-panel
+          - image: modulo/panel
             context: panel
             dockerfile: panel/Dockerfile
-          - image: modulo-migrate
+          - image: modulo/migrate
             context: .
             dockerfile: deploy/migrate.Dockerfile
-          - image: modulo-agent
+          - image: modulo/agent
             context: .
             dockerfile: agent/Dockerfile
-          - image: modulo-dbq
+          - image: modulo/dbq
             context: .
             dockerfile: agent/Dockerfile.dbq
           # Desktop access: the per-database gateway.
-          - image: modulo-dbgate
+          - image: modulo/dbgate
             context: .
             dockerfile: agent/Dockerfile.dbgate
     steps:

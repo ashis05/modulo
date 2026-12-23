@@ -257,8 +257,8 @@ func TestDatabaseConfigOptionalAndValidated(t *testing.T) {
 	if c.DBQImage != "" || c.DBGateConfigured() || c.DBGateHostSuffix != c.AppDomain {
 		t.Fatalf("defaults: %+v", c)
 	}
-	vars["DBQ_IMAGE"] = "ghcr.io/ashis05/modulo-dbq@sha256:" + strings.Repeat("d", 64)
-	vars["DBGATE_IMAGE"] = "ghcr.io/ashis05/modulo-dbgate@sha256:" + strings.Repeat("e", 64)
+	vars["DBQ_IMAGE"] = "ghcr.io/ashis05/modulo/dbq@sha256:" + strings.Repeat("d", 64)
+	vars["DBGATE_IMAGE"] = "ghcr.io/ashis05/modulo/dbgate@sha256:" + strings.Repeat("e", 64)
 	vars["ACCESS_TEAM_DOMAIN"] = "myteam.cloudflareaccess.com"
 	vars["ACCESS_AUD"] = strings.Repeat("f", 64)
 	c, err = Load(env(vars, files))
@@ -266,7 +266,7 @@ func TestDatabaseConfigOptionalAndValidated(t *testing.T) {
 		t.Fatalf("configured: %v %+v", err, c)
 	}
 	for name, v := range map[string]string{
-		"DBQ_IMAGE": "ghcr.io/ashis05/modulo-dbq:latest", "DBGATE_IMAGE": "x:latest",
+		"DBQ_IMAGE": "ghcr.io/ashis05/modulo/dbq:latest", "DBGATE_IMAGE": "x:latest",
 		"ACCESS_TEAM_DOMAIN": "not a host", "ACCESS_AUD": "short", "DBGATE_HOST_SUFFIX": "nodot",
 	} {
 		vars, files := base()

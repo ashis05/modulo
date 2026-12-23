@@ -1,6 +1,6 @@
 # Releasing
 
-Release images are built from `main` and pushed to `ghcr.io/<owner>/<image>:<full commit sha>`. Images: `modulo-panel`, `modulo-migrate`, `modulo-agent`, `modulo-dbq`, `modulo-dbgate`. Deploys pin a sha.
+Release images are built from `main` and pushed to `ghcr.io/<owner>/<image>:<full commit sha>`. Images: `modulo/panel`, `modulo/migrate`, `modulo/agent`, `modulo/dbq`, `modulo/dbgate`. Deploys pin a sha.
 
 ## Normal path: GitHub Actions
 
@@ -25,7 +25,7 @@ Needs Docker with buildx and a clean checkout of the commit to release.
    ```sh
    make release            # DRY_RUN=1 make release prints the commands only
    ```
-   It refuses a dirty tree, builds the same images with the same Dockerfiles, contexts and `VERSION=<sha>` build arg as the workflow for `linux/amd64`, and pushes `:<sha>` (and `:main` when the commit is the tip of local `main`). It then prints `image@digest` for each image; use the `modulo-dbq` one for `DBQ_IMAGE` pins; the script checks that each pair has one digest.
+   It refuses a dirty tree, builds the same images with the same Dockerfiles, contexts and `VERSION=<sha>` build arg as the workflow for `linux/amd64`, and pushes `:<sha>` (and `:main` when the commit is the tip of local `main`). It then prints `image@digest` for each image; use the `modulo/dbq` one for `DBQ_IMAGE` pins; the script checks that each pair has one digest.
 
 To deploy a released commit, pass its full sha on the command line (unless it is pinned in `.env`): `MODULO_TAG=<sha> docker compose run --rm migrate`, then `MODULO_TAG=<sha> docker compose up -d panel agent`.
 

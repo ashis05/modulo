@@ -81,7 +81,7 @@ services:
       retries: 30
 
   migrate:
-    image: ghcr.io/ashis05/modulo-migrate:${MODULO_TAG:-main}
+    image: ghcr.io/ashis05/modulo/migrate:${MODULO_TAG:-main}
     restart: "no"
     networks: [modulo_internal]
     user: "10001:10001"
@@ -105,18 +105,18 @@ services:
   # network, volume, port or env. The agent runs the images itself (DBQ_IMAGE and
   # DBGATE_IMAGE below, the same values), so a pin in .env is what gets pulled.
   dbq-image:
-    image: ${DBQ_IMAGE:-ghcr.io/ashis05/modulo-dbq:${MODULO_TAG:-main}}
+    image: ${DBQ_IMAGE:-ghcr.io/ashis05/modulo/dbq:${MODULO_TAG:-main}}
     network_mode: none # keeps compose from creating its default network for these
     deploy:
       replicas: 0
   dbgate-image:
-    image: ${DBGATE_IMAGE:-ghcr.io/ashis05/modulo-dbgate:${MODULO_TAG:-main}}
+    image: ${DBGATE_IMAGE:-ghcr.io/ashis05/modulo/dbgate:${MODULO_TAG:-main}}
     network_mode: none # keeps compose from creating its default network for these
     deploy:
       replicas: 0
 
   panel:
-    image: ghcr.io/ashis05/modulo-panel:${MODULO_TAG:-main}
+    image: ghcr.io/ashis05/modulo/panel:${MODULO_TAG:-main}
     restart: unless-stopped
     networks: [modulo_web, modulo_internal]
     user: "10001:10001"
@@ -316,7 +316,7 @@ services:
         condition: service_completed_successfully
 
   agent:
-    image: ghcr.io/ashis05/modulo-agent:${MODULO_TAG:-main}
+    image: ghcr.io/ashis05/modulo/agent:${MODULO_TAG:-main}
     restart: unless-stopped
     # modulo_build gives the GitHub API and clones; modulo_internal gives Postgres;
     # modulo_storage gives Garage.

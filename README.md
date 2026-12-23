@@ -91,6 +91,8 @@ Security boundaries the code holds to: no container publishes a port (the local 
 
 ## Quick start
 
+> **Note:** prebuilt images aren't published yet, so the install steps can't be completed for now (step 7 pulls them).
+
 You need:
 
 - a Linux host with systemd and nftables (4 GB of RAM minimum, 8 GB recommended), with `openssl` and `git`,
@@ -229,11 +231,14 @@ apps:
     health: /healthz      # leave out for a TCP check
     memory: 512           # MB, 64 to 4096
     databases: [main]
+    crates: [uploads]
 databases:
   main: { type: postgres, version: 18, env: DATABASE_URL }
+crates:
+  uploads: { quota_mb: 2048, env_prefix: UPLOADS_S3_ }
 ```
 
-App keys: `root`, `port`, `health`, `health_timeout`, `memory`, `cpu`, `read_only`, `databases`. Limits: 16 KiB (8 KiB for version 1), 8 apps, 4 databases. An admin's push applies directly; a push by anyone else waits for admin approval. Environment variables, custom domains, ports, mounts and privileges stay panel-only, and databases are never deleted by the file.
+App keys: `root`, `port`, `health`, `health_timeout`, `memory`, `cpu`, `read_only`, `databases`, `crates`, `release`, `release_timeout`, `rollback`. Crate keys: `quota_mb` (100 to 10240, default 5120; used when the crate is created) and `env_prefix` (default `S3_`). Limits: 16 KiB (8 KiB for version 1), 8 apps, 4 databases, 5 crates. An admin's push applies directly; a push by anyone else waits for admin approval. Environment variables and custom domains stay panel-only, the file cannot publish ports, mount volumes or add privileges, and databases and crates are never deleted by it.
 
 ## Configuration
 
@@ -257,7 +262,7 @@ Settings are environment variables on the `panel` and `agent` services in `deplo
 | `TRUSTED_PROXIES` | Subnet of the proxy whose `CF-Connecting-IP` header the panel believes; empty means one shared rate limit. |
 | `CSP_ENFORCE` | `1` enforces the Content-Security-Policy; by default it only reports. |
 | `DBQ_IMAGE` | The database browser's helper image, pinned by digest; empty turns the browser off. |
-| `MODULO_TAG` | Image tag to run (default `main`); pin a release with a full commit sha. Images are `ghcr.io/ashis05/modulo-{panel,migrate,agent,dbq,dbgate}`. |
+| `MODULO_TAG` | Image tag to run (default `main`); pin a release with a full commit sha. Images are `ghcr.io/ashis05/modulo/{panel,migrate,agent,dbq,dbgate}`. |
 
 The full list, including the Cloudflare settings, is in `deploy/compose.yml`.
 
@@ -273,7 +278,7 @@ You need Node with pnpm, Go, and Docker.
 make dev       # local Postgres, migrations, Vite on :3000, Hono on :3001
 make check     # Biome, tsc, gofmt, go vet
 make test      # Vitest and go test
-make test-int  # panel integration tests (needs make db-up)
+make test-int  # panel, agent and end-to-end tests on throwaway databases (run make db-up first)
 make gen       # sqlc, tygo, drizzle pull
 ```
 
@@ -291,6 +296,8 @@ Never edit generated files by hand, and never edit a migration that has already 
 ## Status
 
 Early. Modulo is changing quickly; expect rough edges. Issues and pull requests are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). Report security problems privately, as [`SECURITY.md`](SECURITY.md) describes.
+
+Prebuilt images aren't published yet, so the install steps in [Quick start](#quick-start) can't be completed for now.
 
 ## License
 

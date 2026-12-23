@@ -2,7 +2,7 @@
 # Build and push the release images from this machine, without GitHub Actions.
 # Mirrors .github/workflows/release.yml: same images, contexts,
 # Dockerfiles, VERSION build arg, linux/amd64, tags <sha> (and :main when HEAD is
-# main's tip), each pushed under its modulo-* name. Keep the IMAGES list below in step with that workflow's matrix.
+# main's tip), each pushed under its modulo/* name. Keep the IMAGES list below in step with that workflow's matrix.
 #
 # Needs a prior `docker login ghcr.io` with a token that has write:packages.
 # This script never reads, prints or stores a token.
@@ -21,11 +21,11 @@ DRY_RUN="${DRY_RUN:-}"
 
 # image|context|dockerfile
 IMAGES=(
-  "modulo-panel|panel|panel/Dockerfile"
-  "modulo-migrate|.|deploy/migrate.Dockerfile"
-  "modulo-agent|.|agent/Dockerfile"
-  "modulo-dbq|.|agent/Dockerfile.dbq"
-  "modulo-dbgate|.|agent/Dockerfile.dbgate"
+  "modulo/panel|panel|panel/Dockerfile"
+  "modulo/migrate|.|deploy/migrate.Dockerfile"
+  "modulo/agent|.|agent/Dockerfile"
+  "modulo/dbq|.|agent/Dockerfile.dbq"
+  "modulo/dbgate|.|agent/Dockerfile.dbgate"
 )
 
 die() { echo "release-local: $*" >&2; exit 1; }

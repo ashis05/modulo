@@ -1,4 +1,4 @@
-# modulo-dbgate image. Build from the repo root (the go.work workspace needs contracts/):
+# modulo/dbgate image. Build from the repo root (the go.work workspace needs contracts/):
 #   docker build -f agent/Dockerfile.dbgate --build-arg VERSION=$(git rev-parse HEAD) .
 FROM golang:1.27.4-alpine AS build
 ARG VERSION=dev

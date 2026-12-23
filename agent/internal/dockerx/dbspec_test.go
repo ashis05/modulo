@@ -24,7 +24,7 @@ func goodDB() ContainerSpec {
 
 func goodHelper() ContainerSpec {
 	return ContainerSpec{
-		Name: "modulo-dbq-x", Image: "ghcr.io/ashis05/modulo-dbq@sha256:x", User: "65532:65532",
+		Name: "modulo-dbq-x", Image: "ghcr.io/ashis05/modulo/dbq@sha256:x", User: "65532:65532",
 		CapDrop: []string{"ALL"}, NoNewPrivileges: true, ReadOnly: true,
 		PidsLimit: HelperPids, Memory: HelperMemory, NanoCPUs: HelperNanoCPUs,
 		Network: NetworkName("p1"), Labels: map[string]string{contracts.LabelDbq: "1"},
@@ -39,7 +39,7 @@ func goodDump() ContainerSpec {
 
 func goodGateway() ContainerSpec {
 	return ContainerSpec{
-		Name: "modulo-dbgate-x", Image: "ghcr.io/ashis05/modulo-dbgate@sha256:x", User: "65532:65532",
+		Name: "modulo-dbgate-x", Image: "ghcr.io/ashis05/modulo/dbgate@sha256:x", User: "65532:65532",
 		CapDrop: []string{"ALL"}, NoNewPrivileges: true, ReadOnly: true,
 		PidsLimit: GatewayPids, Memory: GatewayMemory, NanoCPUs: GatewayNanoCPUs,
 		Network: NetworkName("p1"), LogConfig: LogConfig{Type: "json-file"}, RestartPolicy: "unless-stopped",

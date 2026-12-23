@@ -151,7 +151,7 @@ func (h *Handler) notClaimed(ctx context.Context, id uuid.UUID, jobMode string) 
 
 // staleHelperMsg is what a batch says when the helper image is older than the agent. It
 // ran nothing: the helper refuses before it opens a connection.
-const staleHelperMsg = "the database helper image is older than this agent and does not know batch edits; nothing ran. An admin must set DBQ_IMAGE to the current modulo-dbq digest and run docker compose pull"
+const staleHelperMsg = "the database helper image is older than this agent and does not know batch edits; nothing ran. An admin must set DBQ_IMAGE to the current modulo/dbq digest and run docker compose pull"
 
 // explainStaleHelper: the agent already checked a batch (BatchProblem), so a helper that
 // cannot even read it is an older image (pinned by DBQ_IMAGE) that predates batches.
