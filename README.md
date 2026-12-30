@@ -91,8 +91,6 @@ Security boundaries the code holds to: no container publishes a port (the local 
 
 ## Quick start
 
-> **Note:** prebuilt images aren't published yet, so the install steps can't be completed for now (step 7 pulls them).
-
 You need:
 
 - a Linux host with systemd and nftables (4 GB of RAM minimum, 8 GB recommended), with `openssl` and `git`,
@@ -296,8 +294,6 @@ Never edit generated files by hand, and never edit a migration that has already 
 ## Status
 
 Early. Modulo is changing quickly; expect rough edges. Issues and pull requests are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md). Report security problems privately, as [`SECURITY.md`](SECURITY.md) describes.
-
-Prebuilt images aren't published yet, so the install steps in [Quick start](#quick-start) can't be completed for now.
 
 ## License
 
