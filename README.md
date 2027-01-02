@@ -100,7 +100,7 @@ You need:
 
 Examples use `example.com` for your domain and `modulo.example.com` for the panel.
 
-**1. Get the code and create the edge network.** Copy the contents of `deploy/` to `/opt/stacks/modulo`, the folder `scripts/system-install-bundle.sh` backs up by default, and run the later commands from there. (To use another folder, set `MODULO_STACK` when you run that script.) After updating the repo, copy the files again. The subnet matters: the Traefik config trusts exactly `172.28.0.0/16`.
+**1. Get the code and create the edge network.** Copy the contents of `deploy/` to `/opt/stacks/modulo`, the folder `scripts/system-install-bundle.sh` backs up by default, and run the later commands from there. (To use another folder, set `MODULO_STACK` when you run that script.) After updating the repo, copy the files again. The subnet matters: the Traefik config trusts exactly `172.28.0.0/16`. Run the `docker` commands in this guide as a user in the `docker` group (`sudo usermod -aG docker "$USER"`, then log in again); that group is root-equivalent.
 
 ```sh
 git clone https://github.com/ashis05/modulo.git
@@ -140,7 +140,7 @@ cd /opt/stacks/modulo
 
 **3. GitHub App.** Create one with callback URL `https://modulo.example.com/api/auth/callback/github`, webhook URL `https://modulo.example.com/api/github/webhook`, and a webhook secret. Repository permissions: Contents (read), Metadata (read), Commit statuses (read and write), Deployments (read and write). Account permission: Email addresses (read). Subscribe to the `push` event; GitHub sends the `installation` and `installation_repositories` events to every App on its own, and Modulo uses all three. Note the App id, client id and slug, then generate a client secret and a private key.
 
-**4. Secrets.** The stack reads secrets from files under `/opt/modulo`. Create the ones only you can provide, in a root shell:
+**4. Secrets.** The stack reads secrets from files under `/opt/modulo`. Copy the App's private key to the server first (with `scp`, for example) and use its full path below. Create the secrets only you can provide, in a root shell:
 
 ```sh
 sudo -i
@@ -171,7 +171,15 @@ sudo bash setup-agent-secrets.sh
 sudo bash setup-garage-secrets.sh
 ```
 
-Image builds need unprivileged user namespaces. If the first script ends with `User namespaces: ... NOT OK`, set the values it prints and keep them in a file under `/etc/sysctl.d/`. Leave out any key your kernel does not have.
+Image builds need unprivileged user namespaces. If the first script's summary says `User namespaces: ... NOT OK`, save the keys it suggests in `/etc/sysctl.d/99-modulo.conf`, one per line, and load the file with `sudo sysctl -p /etc/sysctl.d/99-modulo.conf`. With all three keys it reads:
+
+```ini
+kernel.unprivileged_userns_clone=1
+user.max_user_namespaces=28633
+kernel.apparmor_restrict_unprivileged_userns=0
+```
+
+Keep only the keys your kernel has; the AppArmor one exists only on some kernels.
 
 **5. Configure.** Copy the example and edit it. Compose refuses to start if a required variable is missing.
 
@@ -185,6 +193,8 @@ The required variables are `MODULO_PANEL_HOST`, `MODULO_ADMINS`, `APP_DOMAIN`, `
 - `CF_FALLBACK_ORIGIN`: the hostname custom domains point at (step 2). Without custom domains, set `edge.example.com` with your own domain.
 - `OBS_HOST_LABEL`: the `host` label your log shipper puts on every line in Loki. It is only used when `LOKI_URL` is set; without Loki any non-empty value works, for example `unused`.
 
+Also set `GITHUB_APP_SLUG` to your App's slug (step 3). The stack starts without it, but the panel then has no link for installing the App.
+
 **6. Install the host firewall. This step is required.** Modulo builds and runs code from your repositories. Without the firewall those containers can open connections to services on the host itself (SSH, for example), your LAN, other Docker networks, your VPN and cloud metadata addresses.
 
 ```sh
@@ -194,7 +204,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now modulo-firewall.service
 ```
 
-Know its limits: the rules cover IPv4 only, and build and app containers are **not** blocked from `10.0.0.0/8` addresses (Modulo's own networks are there), so a LAN that uses `10.x` is not protected. The header of [`deploy/firewall/modulo-firewall.nft`](deploy/firewall/modulo-firewall.nft) explains the rules. `make probe`, run from the root of the cloned repository (needs Go), checks container isolation. It tests the firewall only when you ask it to, with the addresses of your host: `PROBE_FIREWALL=1 PROBE_HOST_IPS="<LAN IP> <VPN IP>" make probe`.
+Know its limits: the rules cover IPv4 only, and build and app containers are **not** blocked from `10.0.0.0/8` addresses (Modulo's own networks are there), so a LAN that uses `10.x` is not protected. The header of [`deploy/firewall/modulo-firewall.nft`](deploy/firewall/modulo-firewall.nft) explains the rules. `make probe`, run from the root of the cloned repository, checks container isolation. It needs `make` and Go 1.27.1 or later (an older Go with `GOTOOLCHAIN=auto` downloads it), and takes 10 minutes or more. It tests the firewall only when you ask it to, with the addresses of your host: `PROBE_FIREWALL=1 PROBE_HOST_IPS="<LAN IP> <VPN IP>" make probe`.
 
 **7. Start.**
 
