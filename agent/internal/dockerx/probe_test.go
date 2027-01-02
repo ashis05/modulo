@@ -177,7 +177,8 @@ func parseProbe(out string) (pass, fail, skip []string) {
 // TestIsolationProbe runs the probe in a container built exactly like an app's.
 func TestIsolationProbe(t *testing.T) {
 	pe := probeSetup(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	// Slow name lookups on some hosts push the run past five minutes.
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
 
 	dep, _ := probeDeployment(t)

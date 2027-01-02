@@ -135,7 +135,7 @@ test-e2e: $(BIN)/goose
 # container built by the agent's own option builder, on throwaway project networks.
 # Needs Docker. Extra targets go in PROBE_* variables, see the script's header.
 probe:
-	go test -tags probe -count=1 -v -timeout 10m -run TestIsolationProbe ./agent/internal/dockerx
+	go test -tags probe -count=1 -v -timeout 30m -run TestIsolationProbe ./agent/internal/dockerx
 
 # Agent integration tests (build tag "integration"): each test creates and
 # drops its own modulo_agent_test_<random> database on the server in

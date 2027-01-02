@@ -72,8 +72,16 @@ userns_msg="unprivileged_userns_clone=$userns max_user_namespaces=$maxns apparmo
 if { [ "$userns" = 1 ] || [ "$userns" = n/a ]; } && [ "$maxns" -gt 0 ] && [ "$aa" != 1 ]; then
   userns_msg="$userns_msg -> OK"
 else
-  userns_msg="$userns_msg -> NOT OK. Not changed. If needed, run (persist in /etc/sysctl.d/):
-    sysctl -w kernel.unprivileged_userns_clone=1 user.max_user_namespaces=28633 kernel.apparmor_restrict_unprivileged_userns=0"
+  keys=() # only what this kernel has: sysctl fails on an unknown key
+  [ "$userns" = n/a ] || keys+=(kernel.unprivileged_userns_clone=1)
+  [ ! -e /proc/sys/user/max_user_namespaces ] || keys+=(user.max_user_namespaces=28633)
+  [ "$aa" = n/a ] || keys+=(kernel.apparmor_restrict_unprivileged_userns=0)
+  if [ ${#keys[@]} -gt 0 ]; then
+    userns_msg="$userns_msg -> NOT OK. Not changed. If needed, run (persist in /etc/sysctl.d/):
+    sysctl -w ${keys[*]}"
+  else
+    userns_msg="$userns_msg -> NOT OK. This kernel has no setting to enable them."
+  fi
 fi
 
 echo "== setup-agent-secrets summary =="
