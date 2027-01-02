@@ -191,6 +191,16 @@ func envList(env map[string]string, port int) []string {
 // text. It makes a TCP connect (no path) or a raw HTTP/1.0 request (a path)
 // once a second until the deadline, prints a line per attempt, and succeeds
 // after two in a row. It does not follow redirects: 2xx and 3xx are healthy.
+//
+// The socket must stay open for writing until the status line has arrived.
+// Piping the request into nc half-closes the connection at the end of input,
+// and Node's HTTP server then drops it unless the reply is already written, so
+// a health route that awaits anything would never pass. So nc -e hands the
+// socket to a shell that sends the request and reads one line before it exits.
+// That line leaves through fd 8 (busybox nc uses fd 3 for the socket itself).
+// timeout bounds the attempt at 3 seconds, and head ends it as soon as the line
+// is there (timeout's watcher holds the pipe for up to a second longer). exec
+// 2>/dev/null hides nc's errors and the shell's "Terminated" notice.
 const probeScript = `host=$1; port=$2; path=$3; timeout=$4
 start=$(date +%s); streak=0; n=0
 while [ $(( $(date +%s) - start )) -lt "$timeout" ]; do
@@ -198,7 +208,7 @@ while [ $(( $(date +%s) - start )) -lt "$timeout" ]; do
   if [ -z "$path" ]; then
     if nc -z -w 2 "$host" "$port" 2>/dev/null; then ok=1; res="tcp connect ok"; else ok=0; res="tcp connect failed"; fi
   else
-    line=$(printf 'GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n\r\n' "$path" "$host" | nc -w 3 "$host" "$port" 2>/dev/null | head -n 1 | tr -d '\r')
+    line=$( exec 2>/dev/null; timeout 3 nc "$host" "$port" -e sh -c 'printf "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n\r\n" "$1" "$2"; read -r -n 512 line; printf "%s\n" "$line" >&8' sh "$path" "$host" 8>&1 >/dev/null | head -n 1 | tr -d '\r' )
     code=$(echo "$line" | cut -d' ' -f2)
     case "$code" in
       2??|3??) ok=1 ;;
